@@ -113,7 +113,7 @@ Core migration 16 `knowledge-ontology` creates ten new tables for typed knowledg
 
 ### Fixed
 
-- Compact context packs account for date annotations, instruction masking and edits by retrieval hooks before
+- Compact context packs account for date annotations, evidence masking and edits by retrieval hooks before
   reporting `tokens_used` and deciding what fits in the requested budget.
 - All-in-one image: `docker stop` stops the engine, the model server and PostgreSQL in that order and exits 0. Before,
   the engine never received the stop signal, the container exited 143, and PostgreSQL ran crash recovery on the next
