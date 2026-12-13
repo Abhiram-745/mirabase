@@ -230,7 +230,11 @@ describe("MIRABASE_DISTILL_JOB_TIMEOUT_SECONDS", () => {
       calls += 1
       return hang && calls === 2
     })
-    await start(model.distiller, { MIRABASE_AML_RECALL_PROFILE: "evidence-v1", MIRABASE_DISTILL_JOB_TIMEOUT_SECONDS: "1" })
+    // Use the conversation window path shipped in this build. It requires a reviewed batch and both switches.
+    await start(model.distiller, {
+      MIRABASE_DEVELOPER_API: "on", MIRABASE_API_KEY: "developer-test-key", MIRABASE_MEMORY_EVIDENCE: "on",
+      MIRABASE_DISTILL_JOB_TIMEOUT_SECONDS: "1",
+    })
     const rendered = renderConversation({ messages })
     const receipt = await createEntry(
       engine!,
@@ -244,6 +248,7 @@ describe("MIRABASE_DISTILL_JOB_TIMEOUT_SECONDS", () => {
         idempotency_key: "deadline-windows",
       },
       authorizeMemoryConfirmation("aml-owner"),
+      { conversationReview: "confirmed" },
     )
     const entryId = receipt.entry_id
     await processUntilIdle(engine!)
