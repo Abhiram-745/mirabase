@@ -83,6 +83,7 @@ type AssertionRow = { readonly kind: ManualDecision["kind"]; readonly subject_en
 
 /** Names, keys and the manual decisions among the given (already visible) entities. */
 async function candidatesOf(db: Queryable, tenant: string, ids: readonly string[]): Promise<{ candidates: IdentityCandidate[]; manual: ManualDecision[] }> {
+  if (ids.length === 0) return { candidates: [], manual: [] }
   const [entities, names, keys, assertions] = await Promise.all([
     db.query<CandidateRow>("SELECT id, entity_type, seq FROM knowledge_entities WHERE tenant = $1 AND id = ANY($2::text[])", [tenant, ids]),
     db.query<NameRow>("SELECT entity_id, kind, name_key, defined_for FROM knowledge_entity_names WHERE tenant = $1 AND entity_id = ANY($2::text[])", [tenant, ids]),

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
-import type { Db } from "../db/db-contract.js"
+import type { Db, Queryable } from "../db/db-contract.js"
 import { openDb } from "../db/db.js"
 import { lookupEntities, MAX_GROUPS_PER_NAME, SEEDS_PER_PROBE, type LookupOutcome } from "./entity-lookup.js"
 import { VIEW_GROUP_CAP } from "./identity-store.js"
@@ -194,6 +194,21 @@ describe("limits count identity groups, never rows", () => {
     const outcome = await lookupEntities(db, bigViewer(), { names: ["财务部"] })
     expect(outcome.entities).toEqual([])
     expect(outcome.refusedProbes).toBe(1)
+  })
+  test("one exact-name read preserves input order, visibility and a separate limit for every name", async () => {
+    let reads = 0
+    const measured: Queryable = {
+      exec: (sql) => db.exec(sql),
+      query<Row>(sql: string, params?: readonly unknown[]) {
+        if (sql.includes("/* ontology-lookup-names */")) reads++
+        return db.query<Row>(sql, params)
+      },
+    }
+    const outcome = await lookupEntities(measured, bigViewer(), { names: ["华东物流", "财务部", "张伟", "Kevin Lam", "华东物流"] })
+    expect(found(outcome)).toEqual([["hd", false], ["zw1", true], ["zw2", true], ["lx", false]])
+    expect(outcome.refusedProbes).toBe(1)
+    expect(outcome.ambiguousProbes).toBe(1)
+    expect(reads).toBe(1)
   })
   test("in a text, a name with many rows takes no other name's place", async () => {
     const outcome = await lookupEntities(db, bigViewer(), { names: [], text: "财务部的周敏是谁" })
