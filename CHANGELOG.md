@@ -38,6 +38,8 @@ Core migration 16 `knowledge-ontology` creates ten new tables for typed knowledg
 
 ### Added
 
+- More efficient entity card lookups through batched identity reads and request-local visibility checks.
+  Superseded and memory-excluded documents stop supplying cards immediately.
 - `display_name` on principals: set it with `POST /v2/principals` or `PATCH /v2/principals/{principal_id}` (1 to 64
   characters, `null` clears it). `GET /v2/whoami` adds `display_name` and `key_name`; the actors of
   `GET /v2/spaces/{space_id}/activity` carry `display_name`; change events carry `actor_display_name`.
