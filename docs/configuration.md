@@ -285,6 +285,8 @@ The image has ffmpeg and poppler, which these commands use to decode images, spl
 context compiler read existing entity cards. The extraction worker does not yet populate these tables, so
 `shadow` currently behaves like `off`. The claim validator normalizes typed identifiers the same way as text and
 checks each validity bound independently. Use an ISO calendar date or a timestamp with a time zone.
+The validator accepts years 0001–9999 both as written and in UTC, offsets up to ±15:59, and precision
+through milliseconds. It rejects finer nonzero fractions so that card reads preserve the original window.
 
 ## Optional layers
 
