@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest"
 
 import { countContextTokens } from "../../adapters/context-tokenizer.js"
+import { contextPromptView } from "../../cloud-api/resources/developer-context-render.js"
+import { maskedMemoryJson } from "../../cloud-api/evidence-masking.js"
 import { DeveloperContextResponseSchema } from "../../cloud-api/resources/developer-retrieval-contract.js"
+import { annotateRelativeDates } from "../relative-dates.js"
 import type { MemoryContextSection } from "../../contracts/memory-context-contract.js"
 import type { EntryPath } from "../../paths/resolve.js"
 import type { FreshTextHit } from "../fresh-text.js"
@@ -611,6 +614,39 @@ describe("property: within budget", () => {
 })
 
 describe("metering by the compact text (render: compact)", () => {
+  test("dates in the prompt cost tokens before trimming a conversation, while the evidence stays verbatim", () => {
+    const text = Array.from({ length: 16 }, (_, i) => `[2026-12-01 (Tue) 09:00] Ada: Report ${String(i)} covered yesterday, today and tomorrow.`).join("\n\n")
+    const input = { hits: [hit("dates", text)], namedEntryIds: new Set(["ent-dates"]), pinnedChunkIds: new Set(["chk-dates"]) }
+    const planned = plan({ budgetTokens: 500, metering: "compact", detail: "full" })
+    const render = (pack: ReturnType<typeof assemble>) => renderCompactContext({
+      ...pack, items: pack.items.map((item) => ({ ...item, text: annotateRelativeDates(item.text) })),
+    })
+    const plain = assemble({ ...input, plan: planned })
+    expect(countContextTokens(render(plain))).toBeGreaterThan(plain.budget_tokens)
+    const result = assemble({ ...input, plan: { ...planned, compactView: contextPromptView({}) } })
+    expect(result.items[0]?.text).toContain("yesterday")
+    expect(result.items[0]?.text).not.toContain("(= ")
+    expect(render(result)).toContain("yesterday (= ")
+    expect(result.tokens_used).toBe(countContextTokens(render(result)))
+    expect(result.tokens_used + result.route.unused_tokens).toBe(500)
+    expect(result.tokens_used).toBeLessThanOrEqual(500)
+    const disabled = contextPromptView({ MIRABASE_TIME_ANCHORS: "off" })
+    expect(assemble({ ...input, plan: { ...planned, compactView: disabled } })).toEqual(plain)
+  })
+
+  test("the final count reflects masked excerpts and memory text", () => {
+    const result = assemble({
+      plan: { ...plan({ metering: "compact" }), compactView: contextPromptView({}) },
+      hits: [hit("launch", "Planning meeting. The launch is today.")],
+      memoryView: { sections: [{ ...SECTION, text: "password=sample1234567890" }], etag: "etag", unchanged: false },
+      maskItems: (items) => items.map((item) => ({ ...item, text: "Planning meeting. [removed at the user's request]" })),
+    })
+    const rendered = renderCompactContext({ ...result, memory_view: maskedMemoryJson(result.memory_view, true) })
+    expect(rendered).toContain("[redacted]")
+    expect(rendered).toContain("[removed at the user's request]")
+    expect(result.tokens_used).toBe(countContextTokens(rendered))
+  })
+
   const turns = (seed: string): string => Array.from({ length: 12 }, (_, index) => `[2023-05-08 (Mon) 13:56] Priya: ${seed} 第 ${String(index)} 句，预算要在周五之前定下来。`).join("\n\n")
   const TURNS = turns("")
 

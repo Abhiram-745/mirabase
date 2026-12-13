@@ -49,7 +49,7 @@ import { selectAuthorizedRecallHits, toCandidateRef } from "../recall-selection.
 import type { CandidateFilter } from "../recall-scope.js"
 import type { ContextReadSelection } from "../context-scope.js"
 import type { ChunkHit } from "../chunk-hit.js"
-import { assembleContextPack, type AssembleInput, type ComputedTableOption, type MemoryViewInput, type RoutedContext, type RoutedFactMemory, type RoutedItem, type WholeSheetOption } from "./assemble.js"
+import { assembleContextPack, type AssembleInput, type ComputedTableOption, type MemoryViewInput, type PackMetering, type RoutedContext, type RoutedFactMemory, type RoutedItem, type WholeSheetOption } from "./assemble.js"
 import { contextTierDeadlineMs, CONTEXT_SOURCES, planContext, type ContextPlan, type ContextPlanInput } from "./plan.js"
 import { uncoveredNeeds } from "./coverage.js"
 import { contextEntryShareLiftEnabled } from "./entry-share-lift.js"
@@ -84,6 +84,7 @@ import { markedByDocument, namesOnlyAPlace, positionalReference, resolvePosition
 const AGGREGATE_TASK = /一共|总共|合计|总计|总和|总数|总量|多少台|多少个|多少件|多少条|多少笔|多少次|最多|最少|最高|最低|最大|最小|平均|排名|前几|占比|比例|分别|每个|各个|\b(?:total|sum|how many|most|least|highest|lowest|average|count|rank|top|each)\b/iu
 
 export type ContextRouteRequest = Pick<ContextPlanInput, "task" | "purpose" | "weights" | "tier" | "budgetTokens" | "candidateBudgetTokens" | "metering" | "defaultOff" | "detail"> & {
+  readonly compactView?: PackMetering["compactView"]
   readonly haveMemoryEtag?: string
   /**
    * Only `/v2/retrieval/answer` passes `false`: the memory source still yields items relevant to the question, but
@@ -963,7 +964,10 @@ export async function routeContext(
   // The deployment's `afterRetrieve` hooks come last, on the finished pack (`after-retrieve.ts`): they can only drop
   // results or rewrite their text. `finalCheck` stays bound to the pack before the hooks (a superset of what is
   // returned), and the in-process matchers get the items as they were, since they match on the engine's text.
-  const hooked = await applyAfterRetrieveHooks({ context: result.context, packId: result.packId, plan: result.plan, tenant: auth.tenant_id, task: request.task, signal })
+  const hooked = await applyAfterRetrieveHooks({
+    context: result.context, packId: result.packId, plan: { metering: result.plan.metering, compactView: request.compactView },
+    tenant: auth.tenant_id, task: request.task, signal,
+  })
   if (hooked === undefined) return result
   const { servedFactIds, explainItems } = result
   type Matchable = Parameters<ContextRouteResult["servedFactIds"]>[0][number] & { readonly citation_id?: string }
@@ -1215,8 +1219,14 @@ async function finishContextPack(input: {
   }
   const itemOrigin = contextItemOriginMode(engine.env)
   const entities = input.entityRead === undefined ? undefined : await input.entityRead
+  const maskItems = (items: readonly RoutedItem[]): RoutedItem[] => {
+    // Entity cards were masked line by line already. The item's own Space is only that of its first line.
+    const masked = maskItemsByDirectives(items, directives).map((item, index) => items[index]?.[ENTITY_CARD] === undefined ? item : items[index] ?? item)
+    return withoutMaskedKnowledge(items, masked)
+  }
   const assembleInput: AssembleInput = {
     plan, task, packId: traceId, hits: ordered, statedDates, itemOrigin,
+    ...(directives.length === 0 ? {} : { maskItems }),
     taskChunkIds: taskChunks,
     pinnedChunkIds: new Set(input.pinned.map((ref) => ref.chunkId)),
     namedEntryIds: new Set(input.named.map((ref) => ref.entryId)),
@@ -1246,11 +1256,7 @@ async function finishContextPack(input: {
   // Packs the same input again with a few more fixed rules (the outcome of the `deep` coverage check). Packing is pure
   // and `tokens_used` must include the rule strings, so they cannot be appended to a finished pack.
   const packed = (packPlan: ContextPlan): FinishedPack => {
-    const assembled = assembleContextPack({ ...assembleInput, plan: packPlan })
-    // Entity cards were masked line by line already; the item's own Space is only that of its first line.
-    const masked = directives.length === 0 ? assembled.items
-      : maskItemsByDirectives(assembled.items, directives).map((item, index) => assembled.items[index]?.[ENTITY_CARD] === undefined ? item : assembled.items[index] ?? item)
-    const context = directives.length === 0 ? assembled : { ...assembled, items: withoutMaskedKnowledge(assembled.items, masked) }
+    const context = assembleContextPack({ ...assembleInput, plan: { ...packPlan, compactView: request.compactView } })
     return {
       plan: packPlan, packId: traceId, context,
       finalCheck: () => confirmStillAuthorized({
@@ -1344,7 +1350,7 @@ async function knowledgeItems(input: {
  * sentence. A masked excerpt also loses the passage it was cut from (`withoutWholeTextWhereMasked`). Other items are as
  * masking left them.
  */
-function withoutMaskedKnowledge(before: readonly RoutedItem[], masked: readonly RoutedItem[]): readonly RoutedItem[] {
+function withoutMaskedKnowledge(before: readonly RoutedItem[], masked: readonly RoutedItem[]): RoutedItem[] {
   const after = withoutWholeTextWhereMasked(before, masked)
   return after.map((item, index) => {
     if (item.selected_by !== "knowledge" || item.memory === undefined || before[index]?.text === item.text) return item
