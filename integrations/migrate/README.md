@@ -3,7 +3,7 @@
 Imports what you exported from Mem0, Zep or Letta into Mirabase. It reads JSON files on your disk; it never calls
 the other service and needs none of its credentials.
 
-Status: `0.11.4`, a draft, released with the SDKs under the same version. Apache-2.0.
+Status: `0.11.5`, a draft, released with the SDKs under the same version. Apache-2.0.
 
 With Node.js 22 or later, preview a Mem0 memory list saved as `memories.json`. The preview needs no API key.
 
