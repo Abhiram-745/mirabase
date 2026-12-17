@@ -8,6 +8,8 @@ export type MainChainStage = (typeof MAIN_CHAIN_STAGES)[number]
 
 /**
  * Version status before each stage is enqueued. A retry resumes at the failed stage and does not repeat finished work.
+ * Tiers that skip the index stage (unconfirmed memories, footprints) reach publish from processing; publish accepts
+ * indexed for them too, so a retried publish still runs (`ingest/stage-publish.ts`).
  */
 export const STAGE_ENTRY_STATUS = {
   parse: "accepted",
