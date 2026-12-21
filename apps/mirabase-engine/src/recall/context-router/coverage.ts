@@ -40,7 +40,7 @@ export function needTerms(query: string): readonly string[] {
 
 export type CoverageNeed = {
   readonly query: string
-  /** Best first, from this need's own reranker. Never serialized. */
+  /** Best first, from the need's reranker or matching authorized hits on fast. Never serialized. */
   readonly hits: readonly Pick<ChunkHit, "entry_id" | "version_id" | "chunk_id" | "text">[]
 }
 
@@ -65,13 +65,23 @@ function hasTerm(text: string, term: string): boolean {
   return false
 }
 
-function itemCovers(item: EvidenceItem, terms: readonly string[]): boolean {
+function itemCovers(item: Pick<EvidenceItem, "text" | "title" | "path">, terms: readonly string[]): boolean {
   if (terms.length === 0) return false
   const body = item.text.toLowerCase()
   if (!terms.some((term) => hasTerm(body, term))) return false
   const metadata = `${item.title}\n${item.path ?? ""}`.toLowerCase()
   const found = terms.filter((term) => hasTerm(body, term) || hasTerm(metadata, term)).length
   return found / terms.length >= COVERED_TERM_SHARE
+}
+
+/** On fast, reuse the term test on the readable task hits to offer the packer one lead per question. */
+export function lexicalNeeds(clauses: readonly string[], ranked: readonly ChunkHit[]): readonly CoverageNeed[] {
+  return clauses.map((query) => {
+    const terms = needTerms(query)
+    const hits = ranked.filter((hit) => hit.ftsMatch === true && hit.tier === "knowledge"
+      && itemCovers({ text: hit.text, title: hit.title ?? "" }, terms))
+    return { query, hits }
+  })
 }
 
 /** Indexes, in plan order, of the needs with no supporting item in the pack. */

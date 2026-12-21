@@ -10,6 +10,7 @@ Start with the [Quickstart](quickstart.md). The pages marked "also on mirabase.i
 |---|---|
 | [Quickstart](quickstart.md) | First calls in four steps, on Mirabase Cloud or your own engine: write a file, search, get a cited answer, connect MCP. Also on mirabase.io. |
 | [Walk-through with curl](walkthrough.md) | The longer tour on the starter: write, edit and revert a file, use a branch, search, connect MCP |
+| [Cross-Space handoff](context-pool.md) | Recover three decisions and their current citations from a context pool in 500 tokens. |
 | [Concepts](concepts.md) | Spaces, Entries and versions, files, knowledge, memory, branches and access control. Also on mirabase.io. |
 | [MCP](mcp.md) | Connect Claude Code, Codex and other MCP clients. The tool list. |
 | [Framework integrations](integrations.md) | LangGraph, CrewAI, the Vercel AI SDK, LlamaIndex, Google ADK and the OpenAI Agents SDK: install, a short example and a guide for each. Also on mirabase.io. |

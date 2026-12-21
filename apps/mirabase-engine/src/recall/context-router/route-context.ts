@@ -25,6 +25,7 @@ import { aggregateIntent, aggregateText, COMPUTED_TABLE_MARKER } from "../../tab
 import { mergeHitExplains, type ExplainOrigin, type ExplainPlan, type ExplainRecorder, type HitExplain } from "../retrieval-explain.js"
 import { carriedFactMemories } from "../carried-facts.js"
 import { interleaveClauseHits, taskClauses } from "./task-clauses.js"
+import { lexicalCandidates } from "./lexical-needs.js"
 import { taskLexicalCoverage } from "./task-coverage.js"
 import { contextPassages, firstSentence } from "../context-passages.js"
 import { WHOLE_TEXT, wholeTextOf, withoutWholeTextWhereMasked } from "./graded-detail.js"
@@ -53,7 +54,7 @@ import type { ContextReadSelection } from "../context-scope.js"
 import type { ChunkHit } from "../chunk-hit.js"
 import { assembleContextPack, type AssembleInput, type ComputedTableOption, type MemoryViewInput, type PackMetering, type RoutedContext, type RoutedFactMemory, type RoutedItem, type WholeSheetOption } from "./assemble.js"
 import { contextTierDeadlineMs, CONTEXT_SOURCES, planContext, type ContextPlan, type ContextPlanInput } from "./plan.js"
-import { showsHit, uncoveredNeeds, type CoverageNeed } from "./coverage.js"
+import { lexicalNeeds, showsHit, uncoveredNeeds, type CoverageNeed } from "./coverage.js"
 import { contextEntryShareLiftEnabled } from "./entry-share-lift.js"
 import { knowledgeHits, type KnowledgeFactReader, type KnowledgeMark } from "./knowledge-facts.js"
 import { cachedFeedbackMultipliers, contextFeedbackWeightsEnabled } from "./feedback-weights.js"
@@ -428,6 +429,7 @@ async function taskCandidates(options: {
   readonly policy: RecallPolicy
   readonly traceId: string
   readonly task: string
+  readonly lexicalClauses?: readonly string[]
   readonly filter: CandidateFilter
   readonly selection: ContextReadSelection
   readonly evidence?: EvidenceRead
@@ -442,8 +444,11 @@ async function taskCandidates(options: {
   if (!plan.semantic) {
     // Without a model, lexical coverage is the only floor: a whole question and a sentence with two subjects are also
     // measured per clause (`task-coverage.ts`).
-    const refs = await ftsBranch(engine, task, filter, plan.candidateCount, undefined, selection, false, taskLexicalCoverage(task),
-      explain === undefined ? undefined : explain.lexical.bind(explain), options.authority)
+    const refs = await lexicalCandidates(task, options.lexicalClauses ?? [], policy.candidatesPerBranch, (query, limit, matched) =>
+      ftsBranch(engine, query, filter, limit, undefined, selection, query !== task, taskLexicalCoverage(query), (id, words, strength) => {
+        matched(id, words)
+        explain?.lexical(id, words, strength)
+      }, options.authority), signal)
     explain?.branch("lexical", refs)
     explain?.fused(refs)
     return { refs, degraded: false, selection: {} }
@@ -712,9 +717,10 @@ export async function routeContext(
   // A clause that only names a place in a document ("小说第二段") is not retrieved on its own: the place is resolved
   // against the target document after selection (`positionPass`).
   const positional = rulePlan.sources.has("knowledge") && request.asOf === undefined ? positionalReference(task) : undefined
-  const allClauses = rulePlan.semantic && rerankOn ? taskClauses(task) : []
+  const allClauses = !rulePlan.semantic || rerankOn ? taskClauses(task) : []
   const ruleClauses = positional === undefined ? allClauses : allClauses.filter((clause) => !namesOnlyAPlace(clause))
-  const earlyClauses = planning === undefined ? ruleClauses : []
+  // On fast the clauses only guide the lexical window and the local packing trial.
+  const earlyClauses = rulePlan.semantic && planning === undefined ? ruleClauses : []
   const present = request.asOf === undefined
   const standingOn = present && rulePlan.sources.has("knowledge") && standingContextEnabled(engine.env)
   // The memories the caller may see do not depend on retrieval, so they are read once, concurrently with the candidate
@@ -750,6 +756,7 @@ export async function routeContext(
   const [gathered, named, changes, skills, profiles, fresh, standing, ...earlyGathered] = await Promise.all([
     taskCandidates({
       engine, plan: rulePlan, policy, traceId, task, filter, selection, authority: candidateAuthority, embeddingPartition,
+      lexicalClauses: ruleClauses,
       ...(request.evidence === undefined ? {} : { evidence: request.evidence }),
       ...cancellation,
       ...(explain === undefined ? {} : { explain }),
@@ -883,6 +890,7 @@ export async function routeContext(
   let needs: readonly CoverageNeed[] = singleNeed
     ? [{ query: planned.needs[0]?.query ?? task, hits: chosen.rerankApplied ? support(chosen.hits.filter((hit) => wholeIds.has(hit.chunk_id))) : [] }]
     : passes.map((pass, index) => ({ query: pass.query, hits: support(passHits[index] ?? []) }))
+  if (!plan.semantic && ruleClauses.length > 1) needs = lexicalNeeds(ruleClauses, ranked(retrievedHits))
   // A place named in the task: the chunks there are nominated, authorized, and go in front of the hits similarity found.
   // What task retrieval found by itself. A chunk that is here only because it was pinned says nothing about the target.
   const retrievedIds = new Set(positional === undefined ? [] : [...gathered.refs, ...passGathered.flatMap((found) => found.refs)].map((ref) => ref.chunkId))

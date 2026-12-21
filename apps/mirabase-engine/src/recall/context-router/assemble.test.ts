@@ -928,6 +928,22 @@ describe("full evidence for independent task needs", () => {
     expect(assemble({ ...input, coverageNeeds })).toEqual(result)
   })
 
+  test("fast can trade a repeated recent task hit for missing evidence while keeping standing instructions", () => {
+    const recent = hits.map((candidate) => ({ ...candidate, ftsMatch: true }))
+    const pinnedChunkIds = new Set(recent.map((candidate) => candidate.chunk_id))
+    const changes = new Map(recent.map((candidate) => [candidate.entry_id, { op: "update", at: "2026-11-06T00:00:00Z" }] as const))
+    const selectedBy = new Map(recent.map((candidate) => [candidate.chunk_id, "task"]))
+    selectedBy.set("chk-extra-0", "standing")
+    const input = {
+      task, plan: plan({ task, tier: "fast", metering: "compact", budgetTokens: 500 }),
+      hits: recent, changes, selectedBy, pinnedChunkIds, rerankApplied: false,
+    }
+    const result = assemble({ ...input, coverageNeeds })
+    expect([gold(assemble(input)), gold(result)]).toEqual([1, 3])
+    expect(result.items.some((item) => item.entry_id === "ent-extra-0" && item.detail === "full")).toBe(true)
+    expect(result.tokens_used).toBeLessThanOrEqual(500)
+  })
+
   test("a fixed fresh-buffer item consumes a full slot without taking part in the ranking", () => {
     const fresh: FreshTextHit = {
       entryId: "ent-new", versionId: "ver-new", spaceId: "col-a", sourceType: "file", title: "new.md", text: "Latest status.",

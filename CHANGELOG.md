@@ -49,6 +49,7 @@ Template for each release. Keep the headings in this order and leave out the emp
 
 ### Fixed
 
+- Multi-part `fast` context requests can now recover missing evidence when one topic fills the candidate window. The [handoff example](docs/context-pool.md) checks all three cited facts across two Spaces in a 500-token budget.
 - CLI: `MIRABASE_API_URL` refuses query strings, fragments, link-local and unspecified addresses, and treats numeric
   IPv4 forms (`134744072`, `127.1`) as the addresses they are.
 - CLI: `Retry-After` parsing trims whitespace, accepts fractional seconds (`1.5`) and HTTP-date values, ignores
