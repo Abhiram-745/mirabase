@@ -1,6 +1,6 @@
 # Give Claude Code memory that lasts across sessions
 
-Claude Code starts each session with an empty context window. Connected to Mirabase, it reads your project's files, decisions and memories before a task and saves new ones for the next session. Run this command, then type `/mcp` in Claude Code, select `mirabase` and choose Authenticate:
+Claude Code starts each session with a fresh context window, and the notes it keeps for itself stay on your machine. Connected to Mirabase, it can look up your project's files, decisions and memories and save new ones for the next session, on any machine and for your other agents. Run this command, then type `/mcp` in Claude Code, select `mirabase` and choose Authenticate:
 
 ```bash
 claude mcp add --transport http --scope user mirabase https://api.mirabase.io/mcp
@@ -12,7 +12,7 @@ To save every conversation without asking for it, install the plugin instead.
 
 | | Plugin ([mirabase/skills](https://github.com/mirabase/skills)) | Tools only |
 |---|---|---|
-| At session start | A hook puts the Space's memory file and recently changed files in front of the agent, marked as untrusted data | Nothing; the agent reads when it calls a tool |
+| At session start | A hook puts the Space's memory file and recently changed files in front of the agent, marked as untrusted data | The server's instructions say when to search and save; the agent reads stored content when it calls a tool |
 | The conversation | A hook saves the text of the messages, with credentials masked before they leave the machine | Saved only when the agent saves it |
 | Skills | Included | Not included |
 | Credential | An API key, on Mirabase Cloud too | Sign-in on Mirabase Cloud, or an API key |
@@ -22,7 +22,7 @@ Install one of the two. With both, tools can be listed twice.
 
 ## Connect to Mirabase Cloud
 
-**Tools only:** the command above. You approve the connection in the Mirabase console and choose its Spaces and permissions. A sign-in at `/mcp` gives six tools (`mira_search`, `mira_save` and four more); use `https://api.mirabase.io/mcp/full` for every tool.
+**Tools only:** the command above. On the approval page in the Mirabase console, select a Space and make sure that Write is ticked: without it, Claude Code can search but not save. A sign-in at `/mcp` gives six tools (`mira_search`, `mira_save` and four more); use `https://api.mirabase.io/mcp/full` for every tool.
 
 **Plugin:** create an API key for the agent in the [console](https://console.mirabase.io), export it as `AGENT_KEY`, then:
 
@@ -43,11 +43,11 @@ claude mcp add --transport http --scope user mirabase "$MIRABASE_API_URL/mcp" \
   --header "Authorization: Bearer $AGENT_KEY"
 ```
 
-For the plugin, leave out the last command and start Claude Code from that shell with `MIRABASE_API_KEY="$AGENT_KEY" claude`.
+For the plugin, run the two `claude plugin` commands above instead of `claude mcp add`, then start Claude Code from that shell with `MIRABASE_API_KEY="$AGENT_KEY" claude`.
 
 ## Check that it works
 
-`claude mcp list` shows `mirabase` as connected; `claude plugin list` shows the plugin. Then use two sessions:
+Tools only: `claude mcp list` shows `mirabase` as connected. Plugin: the first line of the session says that the conversation is saved, or `Mirabase plugin: not connected` and why. Then use two sessions:
 
 1. "Save this to Mirabase as /notes/releases.md: releases go out on Thursdays."
 2. In a new session: "Look in Mirabase. When do releases go out?"
@@ -69,6 +69,6 @@ Connect [Codex](codex.md) or [Cursor](cursor.md) to the same Space with a key of
 
 **Can I turn off saving conversations?** Yes, start Claude Code with `MIRABASE_CAPTURE=off`.
 
-**Do memories need a model?** Files, versions and search do not. On your own engine, extracting memories from conversations needs a language model: run `./scripts/setup-models.sh`. Mirabase Cloud includes one.
+**Do memories need a model?** Extracting them from conversations does. On your own engine, connect a language model with `./scripts/setup-models.sh`; Mirabase Cloud includes one. Files, versions and search need no language model.
 
 All the details: [MCP, Claude Code](../mcp.md#claude-code).

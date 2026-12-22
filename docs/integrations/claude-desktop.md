@@ -1,6 +1,6 @@
 # Give Claude Desktop long-term memory
 
-Claude Desktop can read and save files, notes and memories in Mirabase, so a conversation can build on earlier ones and on the work of your coding agents. For Mirabase Cloud there is nothing to install: open Customize, Connectors, select "+ Add", then "Add custom connector", enter `https://api.mirabase.io/mcp`, and approve the sign-in in the Mirabase console.
+Claude Desktop can read and save files, notes and memories in Mirabase, so a conversation can build on earlier ones and on the work of your coding agents. For Mirabase Cloud there is nothing to install: open Customize, Connectors, select "+ Add", then "Add custom connector", enter `https://api.mirabase.io/mcp`, and approve the sign-in in the Mirabase console, with a Space selected and Write ticked: without Write, Claude can search but not save.
 
 The same connector works in Claude on the web, because the dialog connects from Anthropic's servers and not from your computer.
 
@@ -36,9 +36,9 @@ The connector dialog cannot reach `http://127.0.0.1`. Use the configuration file
 2. Merge the entry into the file and replace the placeholder with that key.
 3. Restart Claude Desktop.
 
-Claude Desktop does not read your shell's variables, so here the key sits in the file in plain text. Use the agent's key, never the root key, and make the file readable only by you (`chmod 600` on macOS and Linux). `--allow-http` is needed because the address is not `https`.
+Claude Desktop does not read your shell's variables, so here the key sits in the file in plain text. Use the agent's key, never the root key, and make the file readable only by you (`chmod 600` on macOS and Linux). `mcp-remote` needs `--allow-http` only for an `http` address on another computer.
 
-An engine on a public `https` address can use the connector dialog with the sign-in method "API key" and the address ending in `/mcp/lean`.
+An engine served over `https` on port 443 at a public address can use the connector dialog instead, with the sign-in method "API key" and the address ending in `/mcp/lean`.
 
 ## Check that it works
 

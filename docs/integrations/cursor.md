@@ -1,6 +1,6 @@
 # Give Cursor long-term memory and shared project files
 
-Cursor's agent can keep project knowledge outside the chat: connect it to Mirabase over MCP, and it reads files, decisions and memories from one Space and saves new ones there. For Mirabase Cloud, [add the server to Cursor in one click](https://cursor.com/en/install-mcp?name=mirabase&config=eyJ1cmwiOiJodHRwczovL2FwaS5taXJhYmFzZS5pby9tY3AifQ==), then open Settings, Tools & MCP, and select Connect next to `mirabase` to sign in. No key is needed.
+Cursor's agent can keep project knowledge outside the chat: connect it to Mirabase over MCP, and it reads files, decisions and memories from one Space and saves new ones there. For Mirabase Cloud, [add the server to Cursor in one click](https://cursor.com/en/install-mcp?name=mirabase&config=eyJ1cmwiOiJodHRwczovL2FwaS5taXJhYmFzZS5pby9tY3AifQ==), then open Customize in the sidebar, select MCPs, and sign in at `mirabase`. No key is needed.
 
 ## What you need
 
@@ -19,7 +19,7 @@ Put this in `~/.cursor/mcp.json` for every project, or in `.cursor/mcp.json` for
 }
 ```
 
-Cursor's entry has no `type` field. After you connect, approve the sign-in in the Mirabase console and choose the Spaces and permissions. This address gives six tools, `mira_search` and `mira_save` among them; `https://api.mirabase.io/mcp/full` gives all of them.
+Cursor's entry has no `type` field. Save the file, restart Cursor and sign in. On the approval page in the Mirabase console, select a Space and make sure that Write is ticked: without it, Cursor can search but not save. This address gives six tools, `mira_search` and `mira_save` among them; `https://api.mirabase.io/mcp/full` gives all of them.
 
 ## Connect to your own engine
 
@@ -46,7 +46,7 @@ cursor .
 
 ## Check that it works
 
-`mirabase` is listed under Settings, Tools & MCP. Then use two chats:
+On the Customize page, MCPs shows `mirabase` with its number of tools; "Needs Authentication" there means that the sign-in is still missing. Then use two chats:
 
 1. "Save this to Mirabase as /notes/api-style.md: every endpoint returns snake_case JSON."
 2. In a new chat: "Look in Mirabase. Which JSON style do our endpoints use?"

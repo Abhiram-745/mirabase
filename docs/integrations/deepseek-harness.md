@@ -3,14 +3,14 @@
 DeepSeek Harness (`dsh`) connects to a memory server through a Cordis patch. The Mirabase installer writes that patch for you, and every `dsh` profile then has files, search and memory that outlive the session. With the agent's key exported as `AGENT_KEY`:
 
 ```bash
-npx @mirabase/mcp install --host deepseek-harness --key-env AGENT_KEY --tools full
+npx @mirabase/mcp install --host deepseek-harness --auth key --key-env AGENT_KEY --tools full --yes
 ```
 
 ## What you need
 
-- DeepSeek Harness: `npm install -g @deepseek-ai/dsh` (checked on 0.3.0-rc.2).
-- `@mirabase/mcp` 0.11.5 or newer, with Node.js 22 or newer. Without Node.js 22, the Mirabase CLI does the same: `mirabase connect deepseek-harness --key-env AGENT_KEY --tools full`.
-- An API key for the agent. `dsh` connects with a key only, on Mirabase Cloud too.
+- DeepSeek Harness: `npm install -g @deepseek-ai/dsh` (checked on 0.3.0-rc.2, which needs Node.js 24.22.3 or a later 24, or 26.13.1 or newer).
+- `@mirabase/mcp` 0.11.5 or newer; it runs on the same Node.js. The Mirabase CLI does the same: `mirabase connect deepseek-harness --key-env AGENT_KEY --tools full`.
+- An API key for the agent: the entry the installer writes uses a key, on Mirabase Cloud too.
 
 ## Get the key
 
@@ -50,8 +50,8 @@ Connect [Codex](codex.md) or [Claude Code](claude-code.md) to the same Space wit
 
 **Why do the tool names look different?** `dsh` allows only letters, digits, `_` and `-` in a tool name. It shows a tool as `mcp__mirabase__<tool>`, with dots replaced and a short hash added. The agent calls the tool all the same.
 
-**Can I try it without changing my settings?** Yes. Build the installer in a checkout, write the file with `node integrations/mcp/dist/cli.js write-configs <dir>`, and pass it to one run with `--patch` ([the commands](../mcp.md#deepseek-harness)).
+**Can I try it without changing my settings?** Yes. Write the file with `npx @mirabase/mcp write-configs <dir> --key-env AGENT_KEY --tools full` and pass `<dir>/deepseek-harness/mirabase.cordis.yml` to one run with `--patch` ([the commands](../mcp.md#deepseek-harness)).
 
-**Can I sign in instead of using a key?** Not in `dsh`. Clients such as [Codex](codex.md) and [Cursor](cursor.md) can sign in to Mirabase Cloud.
+**Can I sign in instead of using a key?** Not with the entry the installer writes: it uses a key, which works in every profile. Clients such as [Codex](codex.md) and [Cursor](cursor.md) can sign in to Mirabase Cloud.
 
 All the details: [MCP, DeepSeek Harness](../mcp.md#deepseek-harness).

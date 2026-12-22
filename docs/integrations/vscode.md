@@ -9,42 +9,46 @@ VS Code's agent mode can use Mirabase as its memory: an MCP server that keeps fi
 
 ## Connect to Mirabase Cloud for one repository
 
-Commit this as `.vscode/mcp.json`, and everyone who opens the repository can connect with their own sign-in:
+Commit this as `.mcp.json` in the root of the repository, and everyone who opens it can connect with their own sign-in:
 
 ```json
 {
-  "servers": {
-    "mirabase": { "type": "http", "url": "https://api.mirabase.io/mcp" }
+  "mcpServers": {
+    "mirabase": { "type": "http", "url": "https://api.mirabase.io/mcp", "tools": ["*"] }
   }
 }
 ```
 
-VS Code uses `servers`, not `mcpServers`, and the entry needs `"type": "http"`. For all your projects, put the same entry in the file that the command "MCP: Open User Configuration" opens.
+For all your projects, put the same entry in `~/.copilot/mcp-config.json`. An older `.vscode/mcp.json`, which has `servers` instead of `mcpServers`, keeps working with a sign-in.
 
 ## Connect to your own engine
 
-A self-hosted engine accepts API keys only. VS Code can ask for the key once and keep it as a secret, so the file stays free of keys:
+A self-hosted engine accepts API keys only. The entry names a variable, and VS Code fills it in from its environment, so the file stays free of keys. Put this in `.mcp.json` in the root of your repository:
 
 ```json
 {
-  "inputs": [
-    { "type": "promptString", "id": "mirabase-api-key", "description": "Mirabase API key", "password": true }
-  ],
-  "servers": {
+  "mcpServers": {
     "mirabase": {
       "type": "http",
       "url": "http://127.0.0.1:4010/mcp",
-      "headers": { "Authorization": "Bearer ${input:mirabase-api-key}" }
+      "headers": { "Authorization": "Bearer ${AGENT_KEY}" },
+      "tools": ["*"]
     }
   }
 }
 ```
 
-Issue the key in the `mirabase` checkout with `./scripts/self-host.sh agent --starter --name vscode`. It is written to `~/.config/mirabase/agent-vscode.env`, readable only by you; paste the value of `AGENT_KEY` when VS Code asks.
+Issue the key in the `mirabase` checkout, with the starter running, then quit VS Code and start it from the shell that has the key:
+
+```bash
+./scripts/self-host.sh agent --starter --name vscode
+. ~/.config/mirabase/agent-vscode.env     # loads AGENT_KEY, the agent's own key
+code <your project>
+```
 
 ## Check that it works
 
-Start the server. VS Code asks you to sign in, or for the key, at that point. Then, in agent mode:
+Run "Chat: Open Customizations", choose MCP Servers and check that `mirabase` is running. On Mirabase Cloud, select Authenticate in its menu if VS Code has not asked you to sign in, and on the approval page select a Space and make sure that Write is ticked. Then, in agent mode:
 
 1. "Save this to Mirabase as /notes/testing.md: integration tests need the local database running."
 2. In a new chat: "Look in Mirabase. What do our integration tests need?"
@@ -55,13 +59,13 @@ Teammates on [Cursor](cursor.md), [Claude Code](claude-code.md) or [Codex](codex
 
 ## Common mistakes
 
-- **Copying an `mcpServers` block from another client.** VS Code's file uses `servers`.
-- **`${env:NAME}` in a header added by link.** VS Code's documentation does not say that it is expanded there. The input above is the documented way.
+- **The wrong top-level name.** `.mcp.json` uses `mcpServers`; the older `.vscode/mcp.json` uses `servers`.
+- **`${input:...}` for the key.** VS Code's Copilot sessions do not load a server whose key is asked for this way. Name a variable in `.mcp.json`, as above.
 - **The short tool list with instructions for the full one.** After a sign-in, `/mcp` gives six tools (`mira_search`, `mira_save` and others). Use `/mcp/full` for the `mira.*` tools.
 
 ## Questions
 
-**Is the key saved in the repository?** No. The file holds the input's name; VS Code stores what you type as a secret.
+**Is the key saved in the repository?** No. The file holds the variable's name, never the key.
 
 **Can I add the server from a terminal?** Yes, with the `code` command: `code --add-mcp '{"name":"mirabase","type":"http","url":"https://api.mirabase.io/mcp"}'`.
 

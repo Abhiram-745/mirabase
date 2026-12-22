@@ -1,6 +1,6 @@
 # Give Gemini CLI memory that lasts across sessions
 
-Gemini CLI can save what it learns to Mirabase and look it up in the next session, from any project. For Mirabase Cloud, merge this into `~/.gemini/settings.json`, restart Gemini CLI and approve the sign-in in your browser. No key is needed:
+Gemini CLI can save what it learns to Mirabase and look it up in the next session, from any project. For Mirabase Cloud, merge this into `~/.gemini/settings.json`, restart Gemini CLI and approve the sign-in in your browser: select a Space and make sure that Write is ticked, or Gemini CLI can search but not save. No key is needed:
 
 ```json
 {
@@ -76,6 +76,6 @@ Run `/mcp` inside Gemini CLI. When the server is connected, it lists the Mirabas
 
 **Does Gemini CLI save conversations on its own?** No. No Mirabase hook runs there; it saves when you ask, or when your instructions tell it to.
 
-**Does Mirabase use my Gemini key?** No. Gemini CLI answers with its own model, and Mirabase only stores and returns content to it.
+**Does Mirabase use my Gemini key?** Not through this connection: Gemini CLI answers with its own model and key, and Mirabase supplies the files and memories it works from. Your own engine uses a Gemini key only when Gemini is its model provider.
 
 All the details: [MCP, Gemini CLI](../mcp.md#gemini-cli).
