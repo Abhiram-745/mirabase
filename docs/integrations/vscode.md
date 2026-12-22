@@ -14,12 +14,12 @@ Commit this as `.mcp.json` in the root of the repository, and everyone who opens
 ```json
 {
   "mcpServers": {
-    "mirabase": { "type": "http", "url": "https://api.mirabase.io/mcp", "tools": ["*"] }
+    "mirabase": { "type": "http", "url": "https://api.mirabase.io/mcp" }
   }
 }
 ```
 
-For all your projects, put the same entry in `~/.copilot/mcp-config.json`. An older `.vscode/mcp.json`, which has `servers` instead of `mcpServers`, keeps working with a sign-in.
+Claude Code reads the same file, so one entry connects both. For all your projects, put the entry in `~/.copilot/mcp-config.json`. An older `.vscode/mcp.json`, which has `servers` instead of `mcpServers`, keeps working with a sign-in.
 
 ## Connect to your own engine
 
@@ -31,8 +31,7 @@ A self-hosted engine accepts API keys only. The entry names a variable, and VS C
     "mirabase": {
       "type": "http",
       "url": "http://127.0.0.1:4010/mcp",
-      "headers": { "Authorization": "Bearer ${AGENT_KEY}" },
-      "tools": ["*"]
+      "headers": { "Authorization": "Bearer ${AGENT_KEY}" }
     }
   }
 }
