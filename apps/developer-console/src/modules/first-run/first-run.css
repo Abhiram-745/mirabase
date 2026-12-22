@@ -21,6 +21,8 @@
 @media (hover: hover) and (pointer: fine) { .first-run-text:hover { border-color: var(--ink); } }
 .first-run .row > .button-link { padding-inline: 8px; }
 .first-run .row > .next-link { padding-inline: 8px; }
+/* A next link keeps to one line elsewhere; here its longest text is wider than a phone's step. */
+.first-run .next-link { white-space: normal; }
 
 /* What was added: its name, how far processing is, where to see it. */
 .first-run-added { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: 0.875rem; }
@@ -35,4 +37,6 @@
 @container module (max-width: 639.98px) {
   .first-run-steps > li { grid-template-columns: 32px minmax(0, 1fr); padding-block: 16px; }
   .first-run .ask-form { flex-direction: column; }
+  /* A link that falls under the button starts where the button does. */
+  .first-run .row > .button-link, .first-run .row > .next-link { padding-inline: 0; }
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { act, createElement, type ComponentType, type Context, type ReactNode } from "react"
 import type { Root } from "react-dom/client"
 import { after, before, beforeEach, test } from "node:test"
@@ -287,4 +288,19 @@ test("a console that cannot add content offers the agent alone, without tabs", a
   const host = await mount(propsOf(backend().api, { adds: false }).props)
   assert.equal(host.querySelector('[role="tablist"], textarea'), null)
   assert.deepEqual(solid(host), ["Copy agent prompt"])
+})
+
+test("a long link wraps instead of making a phone's page wider than its screen", async () => {
+  const style = document.createElement("style")
+  style.textContent = ["./styles.css", "./modules/first-run/first-run.css"].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n")
+  document.head.appendChild(style)
+  try {
+    const { api } = backend()
+    const host = await mount(propsOf(api, { path: "agent" }).props, "es")
+    const link = named(host, "Otros clientes y métodos de inicio de sesión →")
+    assert.ok(link, "the longest link of the block, in its longest language")
+    assert.equal(window.getComputedStyle(link as never).whiteSpace, "normal")
+  } finally {
+    style.remove()
+  }
 })
