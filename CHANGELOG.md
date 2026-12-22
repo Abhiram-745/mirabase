@@ -58,6 +58,7 @@ Template for each release. Keep the headings in this order and leave out the emp
 
 ### Added
 
+- `mirabase-llamaindex` now provides `mirabase_tools` for agents to search, answer with citations, read, write and list files.
 - `@mirabase/migrate`: the `graphiti` source also reads the Graphiti REST server's responses (`{ facts }` from
   `POST /search` or `/get-memory`, the episode list from `GET /episodes/{group_id}`), not only a Cypher dump of the
   graph. A facts file saved as `<group_id>.json` files its facts under that group (they name none), or `--owner
@@ -187,6 +188,7 @@ Template for each release. Keep the headings in this order and leave out the emp
   cycling back to the starting cursor stops with `pagination_cursor_repeated` instead of fetching that page twice.
 - Go SDK: the list of date-time request fields now matches the specification and the TypeScript and Python SDKs (no
   change to requests sent today).
+- `@mirabase/migrate`: MemOS general-backend `{ id, vector, payload }` rows without a `memory_type` now become `decision` memories unless `preference_type`/`preference` is set or the row came from a preference collection, deleted rows are counted separately from archived rows (`deleted`), and a plan note reports when `vector`, `embedding`, `history` or `sources` fields were left behind.
 - Go SDK: a base URL whose host is a link-local IPv6 address with a zone ID, such as `http://[fe80::1%25en0]`, is
   refused like the same address without the zone, as the Python and TypeScript SDKs already do.
 - Go SDK: `Space` reads `extraction` and `require_if_match_for_agents`, so a value set with `Spaces.Update` can be read back from `Update` and `Get`.
@@ -199,6 +201,8 @@ Template for each release. Keep the headings in this order and leave out the emp
   no longer also counted as kept. `undoPlan()` now returns each memory and Entry once and counts `preexisting` per
   memory, not per record; a caller that carries out the plan itself should mark as undone every record that names the
   same id, as `undoImport()` does.
+- `@mirabase/migrate`: changed items include the previous recorded content digest in their Idempotency-Key, so an
+  import, edit and revert within the server's 24-hour window no longer replays the original import response.
 - TypeScript SDK: multipart uploads now validate `part_size` and `part_number` bounds before slicing or looping and
   send the refreshed `required_headers` when re-signing an expired part URL after HTTP 403.
 - TypeScript SDK: `verifyWebhookSignature` now rejects more than one `t=`, trailing data after a timestamp or
