@@ -313,13 +313,19 @@ export function Overview({ api, session, demo, features }: { readonly api: Api; 
     since: since === undefined || missed === undefined ? undefined : { since, summary: missed },
   }
   const arrangement = arrangeModules(OVERVIEW_PLACEMENT, OVERVIEW_MODULES, context)
+  // The header's line on how to use the page is about "From files to context", so it is said while that section is on the
+  // page: an empty Space has none yet. While a Space is being read the header keeps what it said before; on the first
+  // read it goes by whether the guide was finished here on an earlier visit, so for most people the text never changes.
+  const layered = useRef(onboarded)
+  if (shown) layered.current = arrangement.top.some((module) => module.id === "chain")
 
   return (
     <div className="dash">
       <PageHeader
         route="/"
-        // The product sentence, the same one the sign-in page says, for everyone: before the line on how to use the page.
-        intro={t("product.sentence")}
+        // The product sentence, the same one the sign-in page says, for everyone; the line on how to use the page follows it.
+        intro={layered.current ? t("product.sentence") : undefined}
+        subtitle={layered.current ? undefined : t("product.sentence")}
         space={(
           <div className="overview-meta">
             {spaceMeta(board, loading)}

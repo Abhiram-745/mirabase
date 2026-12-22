@@ -2464,6 +2464,7 @@ const en = {
   "try.title": "Try saying",
   "try.lead": "Send any of these lines to a connected agent.",
   "try.empty": "This Space is empty. Start with these lines.",
+  "try.followup": "Once something is saved, ask “what did I…”. The agent looks it up in Mirabase first.",
   "try.copy": "Copy",
   "connectAgent.title": "Connect an agent",
   "connectAgent.lead": "Choose the client the agent runs in and how it signs in. Each agent gets its own connection, which you can revoke on its own.",

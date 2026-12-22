@@ -139,6 +139,19 @@ test("Try saying on an empty library offers fewer lines than a full one", async 
   assert.ok(fullHost.querySelectorAll("li").length > emptyCount)
 })
 
+test("Try saying on an empty library ends with what to ask later, in the console's own words; with content it does not", async () => {
+  for (const language of ["en", "zh", "es"] as const) {
+    for (const empty of [true, false]) {
+      if (root !== undefined) act(() => { root?.unmount() })
+      document.body.innerHTML = '<main id="main"><div id="root"></div></main>'
+      const host = await mount(language, TrySaying, { empty })
+      const paragraphs = [...host.querySelectorAll(".try-saying > p")].map((line) => line.textContent)
+      const t = i18n.translator(language)
+      assert.deepEqual(paragraphs, empty ? [t("try.empty"), t("try.followup")] : [t("try.lead")], language)
+    }
+  }
+})
+
 test("Try saying on an empty library never names a number of lines other than the ones it shows", async () => {
   const COUNTS: Readonly<Record<Language, readonly (readonly [RegExp, number])[]>> = {
     en: [[/\bone\b/iu, 1], [/\btwo\b/iu, 2], [/\bthree\b/iu, 3], [/\bfour\b/iu, 4], [/\bfive\b/iu, 5]],

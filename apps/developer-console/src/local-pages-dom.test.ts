@@ -546,8 +546,8 @@ test("the local Overview of an empty Space is the first-run block, with no check
   await until("the first-run block", () => host.querySelector('main [data-module="first-run"]') !== null)
   assert.ok(host.querySelector("main .onboard") === null, `an edition without accounts has no checklist: ${(host.querySelector("main .onboard")?.outerHTML ?? "").slice(0, 300)}`)
   assert.equal(host.querySelector("main .onboard-name"), null, "no step 1")
-  // The product sentence, the one the sign-in page says, under the Overview title for everyone, then the page's purpose.
-  assert.match(host.querySelector("main .page-header .lead")?.textContent ?? "", /^Mirabase stores your files and turns them into knowledge and memory for your agents\. View the current Space/u)
+  // The product sentence, the one the sign-in page says, and the docs: the line on how to use the layers comes with them.
+  assert.equal(host.querySelector("main .page-header .lead")?.textContent, "Mirabase stores your files and turns them into knowledge and memory for your agents. Read the docs ↗ (opens in a new tab)")
   const block = host.querySelector('main [data-module="first-run"]') as unknown as HTMLElement
   assert.deepEqual([...block.querySelectorAll('[role="tab"]')].map((tab) => [tab.textContent, tab.getAttribute("aria-selected")]), [["Add content", "true"], ["Connect an agent", "false"]])
   assert.equal(host.querySelector("main .agent-connect"), null, "one way in: the full connect flow is on Connected agents")
@@ -590,6 +590,86 @@ const WITH_FILE = {
   "GET /v2/entries": () => json(200, { data: [FILE] }),
   [`GET /v2/spaces/${SPACE}/processing`]: () => json(200, { space_id: SPACE, counts: READY, memory: { pending: 0 }, failures: [] }),
 }
+/** What the page header's line said, and whether "From files to context" was on the page, each time either changed. */
+function recordLead(): { readonly said: { readonly text: string; readonly layers: boolean }[]; readonly stop: () => void } {
+  const said: { text: string; layers: boolean }[] = []
+  const observer = new MutationObserver(() => {
+    const text = document.querySelector(".page-header .lead")?.textContent
+    if (text === undefined || text === null) return
+    const layers = document.querySelector('[data-module="chain"]') !== null
+    const last = said.at(-1)
+    if (last?.text !== text || last.layers !== layers) said.push({ text, layers })
+  })
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+  return { said, stop: () => { observer.disconnect() } }
+}
+
+test("the Overview says how to use the layers once they are on the page: with an empty Space it says what Mirabase does, in every language", async () => {
+  const loaded = await load()
+  const { Overview } = await server.ssrLoadModule("/src/pages/Overview.tsx") as { Overview: ComponentType<Props> }
+  for (const language of ["en", "zh", "es"] as const) {
+    if (root !== undefined) act(() => { root?.unmount() })
+    root = undefined
+    document.body.innerHTML = '<div id="root"></div>'
+    localStorage.clear()
+    routes = {}
+    const t = loaded.i18n.translator(language)
+    const gap = loaded.i18n.sentenceGap(language)
+    const docs = `${t("common.readDocs")} ↗${t("site.newTab")}`
+    const { said, stop } = recordLead()
+    try {
+      const host = await mountPage(loaded, Overview, { api: engineApi(loaded), session: OWNER, demo: false }, language)
+      const lead = () => host.querySelector(".page-header .lead")?.textContent
+      await until(`${language}: the first-run block`, () => host.querySelector('[data-module="first-run"]') !== null)
+      assert.equal(lead(), `${t("product.sentence")}${gap}${docs}`, language)
+      routes = WITH_FILE
+      await act(async () => { (host.querySelector(".page-actions button") as unknown as HTMLElement).click() })
+      await until(`${language}: the layers`, () => host.querySelector('[data-module="chain"]') !== null)
+      assert.equal(lead(), `${t("product.sentence")}${gap}${t("page.overview.purpose")}${gap}${docs}`, language)
+      assert.deepEqual(said.filter((then) => then.text.includes(t("page.overview.purpose")) && !then.layers), [], `${language}: never said without them`)
+    } finally {
+      stop()
+    }
+  }
+})
+
+test("the Overview's line stays as it is while another Space is read", async () => {
+  const OTHER = "col_local02"
+  const space = (id: string, name: string) => ({ id, name, is_default: id === SPACE, created_at: "2026-12-01T00:00:00Z" })
+  routes = {
+    ...WITH_FILE,
+    "GET /v2/spaces": () => json(200, { data: [space(SPACE, "Default"), space(OTHER, "Research")] }),
+    [`GET /v2/spaces/${OTHER}/processing`]: () => json(200, { space_id: OTHER, counts: READY, memory: { pending: 0 }, failures: [] }),
+  }
+  const loaded = await load()
+  const { Overview } = await server.ssrLoadModule("/src/pages/Overview.tsx") as { Overview: ComponentType<Props> }
+  let release: () => void = () => undefined
+  const read = new Promise<void>((resolve) => { release = resolve })
+  const api = loaded.createApi(ENGINE, async (input, init) => {
+    const url = new URL(String(input))
+    if (url.href.includes(OTHER)) await read
+    return engine((init?.method ?? "GET").toUpperCase(), url.pathname)
+  })
+  const host = await mountPage(loaded, Overview, { api, session: OWNER, demo: false })
+  await until("the layers of the first Space", () => host.querySelector('[data-module="chain"]') !== null)
+  const line = host.querySelector(".page-header .lead")?.textContent ?? ""
+  assert.match(line, /select a layer to open its page/u)
+  const { said, stop } = recordLead()
+  try {
+    await act(async () => { (host.querySelector(".page-header .space-picker button") as unknown as HTMLElement).click() })
+    const other = [...document.querySelectorAll('[role="option"], [role="menuitemradio"]')].find((option) => /Research/u.test(option.textContent ?? "")) as unknown as HTMLElement
+    assert.ok(other, "the other Space in the picker")
+    await act(async () => { other.click() })
+    await until("the other Space's placeholder", () => host.querySelector(".overview-pending") !== null)
+    assert.equal(host.querySelector('[data-module="chain"]'), null)
+    release()
+    await until("the layers of the other Space", () => host.querySelector('[data-module="chain"]') !== null)
+    assert.deepEqual([...new Set(said.map((then) => then.text))], [line])
+  } finally {
+    stop()
+  }
+})
+
 const AGENT_KEY = { id: "key_agent", name: "cursor", prefix: "mb_agent", capabilities: ["knowledge:read", "knowledge:write"], created_at: "2026-12-01T00:00:00Z" }
 
 test("an edition that supplies its own onboarding dialog gets ?start=<tool>: the connect flow opens on the tool, not the dialog or the first-run block", async () => {
@@ -713,6 +793,24 @@ async function settled(host: HTMLElement): Promise<void> {
   await until("the Overview's blocks", () => host.querySelector(".overview-pending") === null && host.querySelector("main h1, h1") !== null)
   await act(async () => { await pause(300) })
 }
+
+test("someone who finished the guide here before reads the Overview's whole line from the first frame, not once the content is read", async () => {
+  routes = { "GET /v2/onboarding": () => json(200, FINISHED), ...WITH_FILE }
+  await withGuidedOverview(async (overview) => {
+    const { said, stop } = recordLead()
+    try {
+      await settled(await overview())
+      const whole = said.at(-1)?.text ?? ""
+      assert.match(whole, /select a layer to open its page/u)
+      assert.notEqual(said[0]?.text, whole, "a first visit: known once the content is read")
+      said.length = 0
+      await settled(await overview())
+      assert.deepEqual([...new Set(said.map((then) => then.text))], [whole])
+    } finally {
+      stop()
+    }
+  })
+})
 
 test("Hide checklist is kept per person: it stays hidden for them on the next visit, and another person still sees it", async () => {
   routes = { "GET /v2/onboarding": () => json(200, UNFINISHED), ...WITH_FILE }

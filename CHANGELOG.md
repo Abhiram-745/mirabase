@@ -145,6 +145,8 @@ Template for each release. Keep the headings in this order and leave out the emp
 - Console: Recent activity lists what agents and other API clients did, from the request log, named by the agent. It
   listed audit events, most of them the console's own page views. Requests that came through the CLI are left out: the
   console `mirabase web` serves sends its own that way.
+- Console, on a phone: a page's button (Refresh, New key, New Space) is on the title's row when it fits there. It took a
+  row of its own under the description.
 
 ### Fixed
 
@@ -283,6 +285,10 @@ Template for each release. Keep the headings in this order and leave out the emp
 - Console: a memory written as one is no longer counted as a file on the Overview and Files pages, once the file list is
   loaded in full.
 - Console: a memory cited by an answer on the Overview opens on the Memory page; its link led to Files.
+- Console: the Overview of an empty Space no longer explains "From files to context", a section that appears with the first
+  content. The explanation appears with it.
+- Console: the sentence under "Try saying" in an empty Space is about the agent ("The agent looks it up in Mirabase
+  first"). It was the agent's own line, "I'll look it up first".
 - Console, on a phone: a memory cited by its own text and a long suggested question wrap instead of making the page wider
   than the screen, and the next step of an empty page is under its text, which had half a line beside it.
 
