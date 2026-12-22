@@ -67,7 +67,6 @@ Template for each release. Keep the headings in this order and leave out the emp
 - Go SDK: `Jobs.Cancel` stops a queued or running job (`POST /v2/jobs/{job_id}/cancel`), like `jobs.cancel` in TypeScript and Python.
 - MCP: a Gemini CLI host guide and copy-paste `settings.json` under `integrations/mcp/hosts/gemini-cli/`.
 - Docs: a page for each agent on your computer (Claude Code, Codex, Cursor, VS Code, Windsurf, Claude Desktop, Gemini CLI and DeepSeek Harness, under `docs/integrations/`), and a [comparison](docs/comparison.md) of open-source memory and context systems.
-- `@mirabase/migrate`: `markdown` source (also accepted as `obsidian`) for Markdown folders and Obsidian vaults (`npx @mirabase/migrate markdown <folder>`), with automatic detection of `.obsidian/` vaults and Markdown folders with attachments.
 - MCP: a goose host guide and copy-paste `config.yaml` under `integrations/mcp/hosts/goose/`.
 - `@mirabase/migrate`: `markdown` source (also accepted as `obsidian`) for Markdown folders and Obsidian vaults
   (`npx @mirabase/migrate markdown <folder>`), with automatic detection of `.obsidian/` vaults and Markdown folders with
