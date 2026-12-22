@@ -7,7 +7,7 @@ import { claimNextJob, createWorkerId, reclaimExpiredJobs, type ClaimOptions } f
 
 // During a rolling upgrade the new release queues jobs of a stage that the running one does not know. The running
 // release must leave them in the queue for the new workers and go on with its own work: if it claims one, it cannot read
-// the claim, the transaction rolls back and the same job is first in line again, so the whole queue stands still.
+// the claim, the transaction rolls back and the same job is first in line at the next claim.
 
 const TENANT = "tenant_local"
 const OTHER_TENANT = "tenant_other"
@@ -76,11 +76,11 @@ test("the same holds when a tenant at its running limit makes the claim probe th
   expect(await state("job_later_parked")).toEqual({ status: "queued", attempts: 0, claims: 0 })
 })
 
-test("an expired lease of an unknown stage goes back to the queue without spending an attempt, and frees its tenant's place", async () => {
+test("a job of an unknown stage whose lease no newer worker took back returns to the queue, and frees its tenant's place", async () => {
   await seed("job_later", LATER_STAGE)
-  await lease("job_later", -1)
+  await lease("job_later", -6 * 60)
   await seed("job_later_cancelled", LATER_STAGE)
-  await lease("job_later_cancelled", -1)
+  await lease("job_later_cancelled", -6 * 60)
   await db.query("UPDATE jobs SET cancel_requested_at = now() WHERE id = 'job_later_cancelled'")
   await seed("job_later_held", LATER_STAGE)
   await lease("job_later_held", 60)
@@ -95,7 +95,12 @@ test("an expired lease of an unknown stage goes back to the queue without spendi
   expect(await state("job_later_held")).toEqual({ status: "running", attempts: 0, claims: 1 })
   const running = await db.query<{ readonly id: string }>("SELECT id FROM jobs WHERE status = 'running'")
   expect(running.rows.map((row) => row.id)).toEqual(["job_later_held"])
+
+  // Expired a moment ago: left to the newer workers, which count the attempt. Otherwise a job that kills every worker
+  // that runs it would never run out of attempts while both releases are up.
+  await lease("job_later_held", -60)
   expect(await reclaimExpiredJobs(db)).toEqual({ abandoned: 0, requeued: 0, failed: 0, cancelled: 0 })
+  expect(await state("job_later_held")).toEqual({ status: "running", attempts: 0, claims: 1 })
 })
 
 test("a waiting job of an unknown stage does not hold back the fair order of the others", async () => {
