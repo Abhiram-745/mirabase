@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from crewai.tools import BaseTool
 from mirabase import Mirabase
-from pydantic import BaseModel, Field, create_model
+from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from ._shared import ToolName, ToolSpec, tool_specs
 
@@ -25,7 +25,7 @@ def _args_model(spec: ToolSpec) -> type[BaseModel]:
         else:
             fields[name] = (base, Field(description=description))
     model_name = "".join(part.capitalize() for part in spec.name.split("_")) + "Input"
-    return create_model(model_name, **fields)
+    return create_model(model_name, __config__=ConfigDict(extra="forbid"), **fields)
 
 
 def _tool(spec: ToolSpec) -> BaseTool:
@@ -35,6 +35,7 @@ def _tool(spec: ToolSpec) -> BaseTool:
         args_schema: type[BaseModel] = _args_model(spec)
 
         def _run(self, **kwargs: Any) -> str:
+            self.args_schema.model_validate(kwargs)
             return json.dumps(spec.run(kwargs), ensure_ascii=False)
 
     MirabaseTool.__name__ = MirabaseTool.__qualname__ = "".join(part.capitalize() for part in spec.name.split("_"))

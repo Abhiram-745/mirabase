@@ -32,6 +32,20 @@ def test_agent_tools_call_the_api_and_return_citations(server):
     assert result["citations"][0]["path"] == "/notes/1.md"
 
 
+def test_search_rejects_unknown_arguments_before_calling_the_api(server):
+    server.route("POST", "/v2/retrieval/search", {"json": {"data": []}})
+    [search] = mirabase_tools(client_for(server), include=["mirabase_search"])
+    assert search.metadata.fn_schema.model_json_schema()["additionalProperties"] is False
+    arguments = {"query": "launch", "folder": "/private"}
+    for output in (call_tool(search, arguments), asyncio.run(acall_tool(search, arguments))):
+        assert output.is_error
+        assert "folder" in output.content
+    assert server.requests == []
+
+    result = search.call(query="launch", limit=1)
+    assert json.loads(result.content)["hits"] == []
+
+
 def test_agent_tools_filter_writes_and_select_by_name(server):
     mb = client_for(server)
     tools = mirabase_tools(mb, read_only=True)
