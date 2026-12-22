@@ -24,7 +24,7 @@ test("the question fits what was added, in each language", () => {
   const expected = {
     en: ["Who owns the launch checklist?", "What do we know about “We ship on Friday”?", "What does “plan.pdf” say?"],
     zh: ["发布清单由谁负责？", "关于“We ship on Friday”，有哪些记录？", "“plan.pdf”的主要内容是什么？"],
-    es: ["¿Quién se encarga de la lista de lanzamiento?", "¿Qué sabemos sobre «We ship on Friday»?", "¿Qué dice «plan.pdf»?"],
+    es: ["¿Quién se encarga de la lista de lanzamiento?", "¿Qué sabemos sobre “We ship on Friday”?", "¿Qué dice “plan.pdf”?"],
   } as const
   for (const language of ["en", "zh", "es"] as const) {
     const t = translator(language)
