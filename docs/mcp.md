@@ -23,7 +23,7 @@ npx @mirabase/mcp install
 | Codex | `npx @mirabase/mcp install --auth oauth --hosts codex --yes`, then `codex mcp login mirabase`; or an agent key with `codex mcp add mirabase --url … --bearer-token-env-var AGENT_KEY` | `codex mcp add` with the agent key (not the root key) exported as `AGENT_KEY` | With a key, put the `export` line in your shell profile |
 | Anything else | The address `https://api.mirabase.io/mcp` | The address and the header | A client that speaks MCP over HTTP |
 
-The menus of each tool change; the sections below have the details and the current wording.
+The menus of each tool change; the sections below have the details and the current wording. A shorter page for each client on your computer has the steps, a check and the common mistakes: [Claude Code](integrations/claude-code.md), [Codex](integrations/codex.md), [Cursor](integrations/cursor.md), [VS Code](integrations/vscode.md), [Windsurf](integrations/windsurf.md), [Claude Desktop](integrations/claude-desktop.md), [Gemini CLI](integrations/gemini-cli.md) and [DeepSeek Harness](integrations/deepseek-harness.md).
 
 ## Give the agent its own key
 
