@@ -1,0 +1,88 @@
+import { randomUUID } from "node:crypto"
+import { afterEach, beforeEach, expect, test } from "vitest"
+
+import type { Db } from "@mirabase/database"
+import { openDb } from "../db/db.js"
+import { claimNextJob, createWorkerId, reclaimExpiredJobs, type ClaimOptions } from "./fencing.js"
+
+// During a rolling upgrade the new release queues jobs of a stage that the running one does not know. The running
+// release must leave them in the queue for the new workers and go on with its own work: if it claims one, it cannot read
+// the claim, the transaction rolls back and the same job is first in line again, so the whole queue stands still.
+
+const TENANT = "tenant_local"
+const OTHER_TENANT = "tenant_other"
+/** A stage of a later release. `jobs.stage` has no CHECK constraint, so the queue accepts it today. */
+const LATER_STAGE = "stage_of_a_later_release"
+
+let db: Db
+
+beforeEach(async () => { db = await openDb() })
+afterEach(async () => { await db.close() })
+
+async function seed(id: string, stage: string, input: { readonly tenant?: string; readonly parked?: boolean } = {}): Promise<void> {
+  await db.query(
+    `INSERT INTO jobs (id, tenant, entry_id, version_id, stage, parked, run_after)
+     VALUES ($1, $2, $3, $4, $5, $6, now() - interval '1 second')`,
+    [id, input.tenant ?? TENANT, `entry_${id}`, `version_${id}`, stage, input.parked === true],
+  )
+}
+
+async function lease(id: string, expiresInSeconds: number): Promise<void> {
+  await db.query(
+    `UPDATE jobs SET status = 'running', claim_sequence = 1, worker_id = $2, lease_token = $3, heartbeat_at = now(),
+            lease_expires_at = now() + make_interval(secs => $4)
+      WHERE id = $1`,
+    [id, randomUUID(), randomUUID(), expiresInSeconds],
+  )
+}
+
+async function state(id: string): Promise<unknown> {
+  return (await db.query("SELECT status, attempts, claim_sequence::int AS claims FROM jobs WHERE id = $1", [id])).rows[0]
+}
+
+const claimed = async (options: ClaimOptions = {}): Promise<string | undefined> => (await claimNextJob(db, createWorkerId(), options))?.id
+
+test("a job of a stage this release does not know stays in the queue, and the work behind it is claimed", async () => {
+  await seed("job_later", LATER_STAGE)
+  await seed("job_parse", "parse")
+
+  expect(await claimed()).toBe("job_parse")
+  expect(await claimed()).toBeUndefined()
+  expect(await state("job_later")).toEqual({ status: "queued", attempts: 0, claims: 0 })
+})
+
+test("the same holds for parked jobs that are due", async () => {
+  await seed("job_later", LATER_STAGE, { parked: true })
+  await seed("job_parse", "parse", { parked: true })
+
+  expect(await claimed()).toBe("job_parse")
+  expect(await claimed()).toBeUndefined()
+  expect(await state("job_later")).toEqual({ status: "queued", attempts: 0, claims: 0 })
+})
+
+test("the same holds when a tenant at its running limit makes the claim probe the other tenants", async () => {
+  await seed("job_running", "parse", { tenant: OTHER_TENANT })
+  await lease("job_running", 60)
+  await seed("job_other", "parse", { tenant: OTHER_TENANT })
+  await seed("job_later", LATER_STAGE)
+  await seed("job_later_parked", LATER_STAGE, { parked: true })
+  await seed("job_parse", "parse")
+
+  // The tenant below its limit goes first; the one at its limit follows, so no worker idles.
+  expect(await claimed({ tenantRunningCap: 1 })).toBe("job_parse")
+  expect(await claimed({ tenantRunningCap: 1 })).toBe("job_other")
+  expect(await claimed({ tenantRunningCap: 1 })).toBeUndefined()
+  expect(await state("job_later")).toEqual({ status: "queued", attempts: 0, claims: 0 })
+  expect(await state("job_later_parked")).toEqual({ status: "queued", attempts: 0, claims: 0 })
+})
+
+test("an expired lease of an unknown stage is left to a release that knows it", async () => {
+  await seed("job_later", LATER_STAGE)
+  await lease("job_later", -1)
+  await seed("job_parse", "parse")
+  await lease("job_parse", -1)
+
+  expect(await reclaimExpiredJobs(db)).toEqual({ abandoned: 1, requeued: 1, failed: 0, cancelled: 0 })
+  expect(await state("job_parse")).toMatchObject({ status: "queued" })
+  expect(await state("job_later")).toEqual({ status: "running", attempts: 0, claims: 1 })
+})

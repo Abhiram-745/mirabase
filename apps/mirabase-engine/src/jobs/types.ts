@@ -14,6 +14,12 @@ export const JOB_STAGES = [
   "cue",
 ] as const
 export const JobStageSchema = z.enum(JOB_STAGES)
+/**
+ * `JOB_STAGES` as an SQL list, for `stage IN (…)`. Whatever takes jobs from the queue takes only these: during a rolling
+ * upgrade, and after a rollback, the queue can hold jobs of a later release's stage, which stay for a worker that knows
+ * them. Claiming one would fail on every attempt and hold up the queue behind it (`claim-known-stages.test.ts`).
+ */
+export const KNOWN_STAGES_SQL = JOB_STAGES.map((stage) => `'${stage}'`).join(", ")
 export type JobStage = z.infer<typeof JobStageSchema>
 
 export const WorkerIdSchema = z.string().uuid().brand<"WorkerId">()

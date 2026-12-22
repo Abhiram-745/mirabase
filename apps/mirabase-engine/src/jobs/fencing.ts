@@ -15,6 +15,7 @@ import { assertActiveLease, finishLeaseRun } from "./lease-guard.js"
 import { lockActiveJobTenants } from "./tenant-fences.js"
 import {
   JobStageSchema,
+  KNOWN_STAGES_SQL,
   type JobLease,
   LeaseTokenSchema,
   type WorkerId,
@@ -321,6 +322,7 @@ type Candidate = { readonly id: string; readonly tenant: string }
  */
 export const CLAIM_DISCOVERY_SQL = `(SELECT id, tenant, fair_rank::text, created_at::text, NULL::text AS due_at FROM jobs
          WHERE $8::boolean AND status = 'queued' AND NOT parked AND fair_class = $6 AND run_after <= now() AND attempts < $1
+           AND stage IN (${KNOWN_STAGES_SQL})
            AND (stage <> 'distill' OR $2::int IS NULL
              OR (SELECT count(*) FROM jobs running
                    WHERE running.stage = 'distill' AND running.status = 'running') < $2::int)
@@ -334,6 +336,7 @@ export const CLAIM_DISCOVERY_SQL = `(SELECT id, tenant, fair_rank::text, created
        UNION ALL
        (SELECT id, tenant, fair_rank::text, created_at::text, run_after::text AS due_at FROM jobs
          WHERE $9::boolean AND status = 'queued' AND parked AND fair_class = $6 AND run_after <= now() AND attempts < $1
+           AND stage IN (${KNOWN_STAGES_SQL})
            AND (stage <> 'distill' OR $2::int IS NULL
              OR (SELECT count(*) FROM jobs running
                    WHERE running.stage = 'distill' AND running.status = 'running') < $2::int)
@@ -364,7 +367,7 @@ export const UNCAPPED_CANDIDATES_SQL = `WITH RECURSIVE tenants(tenant) AS (
           LEFT JOIN LATERAL (
             SELECT id, fair_rank, created_at FROM jobs
              WHERE status = 'queued' AND tenant = uncapped.tenant AND fair_class = $2 AND parked = FALSE
-               AND run_after <= now() AND attempts < $3
+               AND run_after <= now() AND attempts < $3 AND stage IN (${KNOWN_STAGES_SQL})
                AND (stage <> 'distill' OR $4::int IS NULL
                  OR (SELECT count(*) FROM jobs running
                        WHERE running.stage = 'distill' AND running.status = 'running') < $4::int)
@@ -374,7 +377,7 @@ export const UNCAPPED_CANDIDATES_SQL = `WITH RECURSIVE tenants(tenant) AS (
        -- Parked jobs that are now due: across tenants, one page along the due time (the due range is contiguous in the index), with tenants at their limit and paused tenants filtered out.
        (SELECT parked.tenant, parked.id, parked.fair_rank, parked.created_at FROM jobs AS parked
          WHERE parked.status = 'queued' AND parked.parked AND parked.fair_class = $2 AND parked.run_after <= now()
-           AND parked.attempts < $3
+           AND parked.attempts < $3 AND parked.stage IN (${KNOWN_STAGES_SQL})
            AND (parked.stage <> 'distill' OR $4::int IS NULL
              OR (SELECT count(*) FROM jobs running
                    WHERE running.stage = 'distill' AND running.status = 'running') < $4::int)
