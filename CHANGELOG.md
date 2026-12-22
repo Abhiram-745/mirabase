@@ -25,6 +25,13 @@ Template for each release. Keep the headings in this order and leave out the emp
 
 ### Breaking changes
 
+- TypeScript and Go SDKs: an answer-stream event over the size limit (16 × 1024 × 1024 UTF-16 code units in
+  TypeScript, bytes in Go) now fails with `stream_event_too_large` and is not retryable. In TypeScript it is a plain
+  `MirabaseError` (before, a retryable `MirabaseConnectionError`), and the events completed before it in the same read
+  are delivered first. In Go it was a retryable `stream_ended`; it still matches `ErrConnection`, but `IsRetryable`
+  now returns false. In both SDKs the limit now counts the line breaks between `data:` lines, so an event of many
+  empty `data:` lines no longer gets past it; it also holds for an event that arrives whole in one read, and a `data:`
+  line split across reads counts only the data it adds.
 - SDKs: an empty or whitespace-only Space id is refused in more places with `invalid_space_id` before a request is
   sent, instead of being replaced by another Space or sent as is. This extends the check on `space()` and the client
   options, listed under Fixed for TypeScript and Python.
@@ -61,6 +68,7 @@ Template for each release. Keep the headings in this order and leave out the emp
 - MCP: a Gemini CLI host guide and copy-paste `settings.json` under `integrations/mcp/hosts/gemini-cli/`.
 - Docs: a page for each agent on your computer (Claude Code, Codex, Cursor, VS Code, Windsurf, Claude Desktop, Gemini CLI and DeepSeek Harness, under `docs/integrations/`), and a [comparison](docs/comparison.md) of open-source memory and context systems.
 - `@mirabase/migrate`: `markdown` source (also accepted as `obsidian`) for Markdown folders and Obsidian vaults (`npx @mirabase/migrate markdown <folder>`), with automatic detection of `.obsidian/` vaults and Markdown folders with attachments.
+- MCP: a goose host guide and copy-paste `config.yaml` under `integrations/mcp/hosts/goose/`.
 - `@mirabase/migrate`: `markdown` source (also accepted as `obsidian`) for Markdown folders and Obsidian vaults
   (`npx @mirabase/migrate markdown <folder>`), with automatic detection of `.obsidian/` vaults and Markdown folders with
   attachments. An `.obsidian/` folder inside another dot-folder, such as `.trash/`, does not mark a vault. An empty
@@ -111,6 +119,9 @@ Template for each release. Keep the headings in this order and leave out the emp
 - Python SDK: `Mirabase.space_id()` can be called without an argument, like `mb.spaceId()` in TypeScript, and
   `AsyncMirabase.space_id()` is now a coroutine: `await mb.space_id()`. Before, it returned the id without `await`.
 - `@mirabase/migrate`: the error for two files that would be written to one path now names both source files.
+- The starter demo without a chat model now prints a compact context pack for the edited launch plan, its citation and
+  its token count. The setup guide shows how a new client can check that version with read-only access to the demo
+  Space, from the Compose starter and from the all-in-one image.
 - Console: the agent prompts run the installer of 0.11.8, `npx -y @mirabase/mcp@0.11.8 install` (it was 0.11.7).
 - The Compose files and the all-in-one image's default engine name the published 0.11.8 engine image by digest, and
   the clone lines of the README files and `docs/` name `v0.11.8`. The Docker Hub lines name 0.11.6, the newest
@@ -227,8 +238,9 @@ Template for each release. Keep the headings in this order and leave out the emp
 - TypeScript and Python SDKs: malformed `Retry-After` values such as `.5`, `5.`, `+5`, `-1`, `1.5.2` or `1,5`, and non-ASCII digits in Python, are ignored instead of being treated as a retry delay.
 - `models-check-cli.js` now prints usage for `--help` or `-h` and rejects unknown arguments before making any
   billable model calls.
-- Python SDK: the answer stream stops reading a server-sent event at 16 MiB and raises `MirabaseConnectionError`
-  ("server-sent event exceeds the size limit") instead of buffering it without bound.
+- Python SDK: the answer stream stops reading a server-sent event over 16 MiB (counted in bytes, the line breaks
+  between `data:` lines included) and raises `MirabaseError` `stream_event_too_large` ("server-sent event exceeds the
+  size limit", not retryable) instead of buffering it without bound.
 - Python SDK: `AsyncMirabase.remember`, `recall`, `forget` and `whoami` take the same typed parameters and return the
   same types as their `Mirabase` twins, so async callers get the same autocompletion and type checking.
 - The TypeScript and Python SDKs refuse an empty, whitespace-only or non-string Space id in `space()` and the
@@ -254,6 +266,10 @@ Template for each release. Keep the headings in this order and leave out the emp
   link's target, such as an ignored `.env` or files outside the repository, and stored them under the folder's old
   paths. Those paths are now saved as deleted, which is how Git sees them, and `mirabase git restore` puts the symlink
   in the folder's place instead of failing with `directory not empty`.
+- CLI: `mirabase git save` no longer saves Git stashes, with or without `--include-ignored`, and logs that it left them
+  out. `git stash -u` keeps an untracked `.env` in `refs/stash`, and the history bundle carried it to the server. A
+  restore of a new checkpoint therefore has no stashes; stashes in earlier checkpoints stay there and still restore.
+  The bundle also no longer takes commits that only the detached `HEAD` of another linked worktree holds.
 - CLI: `mirabase git restore` now confines overlay writes, deletes, and symlinks inside the working tree via `os.Root`,
   refuses overlay paths whose parent is a symlink, and rejects empty, root (`.`), absolute, and `.git` overlay paths so
   a manifest cannot overwrite `.git` metadata or escape through a symlink parent; `mirabase git save` skips paths with
@@ -262,6 +278,12 @@ Template for each release. Keep the headings in this order and leave out the emp
   so a receiver whose secret is unset no longer accepts payloads signed with an empty key. In TypeScript the verifiers
   return `false` instead of throwing; Standard Webhooks secrets that decode to no bytes, such as a bare `whsec_`, are
   rejected too.
+- The engine and all-in-one images run Node.js 24.24.0 (they ran 24.19.0). This brings in the Node.js security releases
+  24.22.1, 24.22.3 and 24.24.0, mostly fixes in TLS, HTTP and HTTP/2. The images stay on Alpine 3.23. They no longer
+  carry npm, corepack and yarn in a lower layer: only the node binary and its entry point are taken from the Node image.
+  An image built `FROM` the engine image therefore no longer finds Node's C headers, the `NODE_VERSION` and
+  `YARN_VERSION` variables, or the `nodejs` command that the amd64 image had.
+  Pull the new image to get this: no setting changes and no data is migrated for it.
 - CLI: when no `mirabase mount` or `mirabase sync` is running for a workspace, `mirabase drain` checks
   `MIRABASE_API_URL` (or the address saved with the workspace) as the other commands do, so it refuses a plain-http
   address on a public host, a link-local address, or a query or a fragment instead of sending the key and the queued
