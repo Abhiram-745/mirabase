@@ -126,7 +126,7 @@ Mirabase ist ein quelloffenes Kontextsystem für KI-Agenten unter der Apache-2.0
 - **Langzeitgedächtnis.** Jede aus Dateien und Gesprächen extrahierte Erinnerung nennt ihre Quellversion und ihren Quellsatz und folgt der Datei, wenn sie sich ändert; überholte Fakten bleiben in der Historie. Auch Erinnerungen, die du direkt schreibst, können Quellen mitführen.
 - **Context Compiler.** Ein Aufruf liefert die belegten Passagen und Erinnerungen, die eine Aufgabe braucht, innerhalb ihres Token-Budgets: bei 1.540 LoCoMo-Fragen 82% weniger Eingabe-Tokens als der vollständige Kontext, bei 96% seiner Genauigkeit ([Benchmarks](#benchmarks)).
 
-**Wie schneidet Mirabase im Vergleich zu anderen Gedächtnissystemen ab?** Bei den sieben Datei- und Gedächtnisfähigkeiten, die [mirabase.io/compare](https://mirabase.io/compare) anhand der öffentlichen Dokumentation jedes Anbieters prüft, unterstützt Mirabase alle sieben; Hindsight unterstützt drei, Zep zwei, Letta eine und Mem0 keine ([Häufige Fragen](#faq)).
+**Wie schneidet Mirabase im Vergleich zu anderen Gedächtnissystemen ab?** Bei den sieben Datei- und Gedächtnisfähigkeiten, die [mirabase.io/compare](https://mirabase.io/compare) anhand der öffentlichen Dokumentation jedes Anbieters prüft, unterstützt Mirabase alle sieben; die Dokumentation von OpenViking beschreibt vier, die von Hindsight drei, die von Zep zwei, die von Letta eine und die von Mem0 keine ([Häufige Fragen](#faq)).
 
 <img alt="Film: Zwischen 'Memory and' und 'for agents.' erscheinen nacheinander in Blau files, versions, branches, permissions, Spaces und knowledge; am Ende bleibt more stehen. Danach leuchtet das Architekturdiagramm unter vier Überschriften Teil für Teil auf: Files first (Dateisystem), Indexed history (Wissensbasis), Cited memory (Langzeitgedächtnis) und Compiled to fit (Context Compiler). Ein Pfeil führt vom Compiler zurück zu 'Your agent or app': Der Compiler liefert pro Aufgabe ein Kontextpaket innerhalb eines Token-Budgets und gibt für jeden Eintrag die Quelle an. Zum Schluss erscheinen 'Optimal context for your agents.' und mirabase.io." src="docs/assets/films/00-layers-compiler.gif" width="820">
 
@@ -753,17 +753,20 @@ Alle drei liefen im Evaluations-Framework EverOS mit demselben Antwortmodell, gp
 <a id="faq"></a>
 ## Häufige Fragen
 
-### Worin unterscheidet sich Mirabase von Mem0, Zep, Letta und Hindsight?
+### Worin unterscheidet sich Mirabase von Mem0, Zep, Letta, Hindsight und OpenViking?
 
-Mirabase bewahrt neben der Erinnerung auch die Quelle: Eine Apache-2.0-Engine enthält versionierte Dateien, eine Wissensbasis, ein Langzeitgedächtnis und den Context Compiler, sodass jede extrahierte Erinnerung die Dateiversion und den Satz nennt, aus dem sie stammt, und der Datei folgt, wenn sie sich ändert. Der [Vergleich auf mirabase.io/compare](https://mirabase.io/compare) prüft sieben Datei- und Gedächtnisfähigkeiten anhand der öffentlichen Dokumentation jedes Anbieters (Stand 2026-11-26): pfadbasierter Dateizugriff, Versionsverlauf und Rollback, Herkunft von Erinnerungen, Herkunft auf Versions- und Passagenebene, Weitergabe von Quelländerungen, Vergessen mit Rückgängig-Funktion und eingegrenzte Berechtigungen. Mirabase unterstützt alle sieben; kein anderes System im Vergleich unterstützt mehr als drei.
+Mirabase bewahrt neben der Erinnerung auch die Quelle: Eine Apache-2.0-Engine enthält versionierte Dateien, eine Wissensbasis, ein Langzeitgedächtnis und den Context Compiler, sodass jede extrahierte Erinnerung die Dateiversion und den Satz nennt, aus dem sie stammt, und der Datei folgt, wenn sie sich ändert. Der [Vergleich auf mirabase.io/compare](https://mirabase.io/compare) prüft sieben Datei- und Gedächtnisfähigkeiten anhand der öffentlichen Dokumentation jedes Anbieters (Stand 2026-11-26): pfadbasierter Dateizugriff, Versionsverlauf und Rollback, Herkunft von Erinnerungen, Herkunft auf Versions- und Passagenebene, Weitergabe von Quelländerungen, Vergessen mit Rückgängig-Funktion und eingegrenzte Berechtigungen. Mirabase unterstützt alle sieben; die Dokumentation keines anderen Systems beschreibt mehr als vier. OpenViking, das sich selbst als Kontextdatenbank bezeichnet, wurde am 2026-12-22 geprüft.
 
-| System | Unterstützte Fähigkeiten | Im direkten Vergleich |
+| System | Dokumentierte Fähigkeiten | Im direkten Vergleich |
 | --- | --- | --- |
 | **Mirabase** | **7 / 7** | [Gesamter Vergleich](https://mirabase.io/compare) |
+| OpenViking | 4 / 7 | [Mirabase und OpenViking](https://mirabase.io/compare/openviking) |
 | Hindsight | 3 / 7 | [Mirabase und Hindsight](https://mirabase.io/compare/hindsight) |
 | Zep | 2 / 7 | [Mirabase und Zep](https://mirabase.io/compare/zep) |
 | Letta | 1 / 7 | [Mirabase und Letta](https://mirabase.io/compare/letta) |
 | Mem0 | 0 / 7 | [Mirabase und Mem0](https://mirabase.io/compare/mem0) |
+
+Lizenzen und was jedes Open-Source-System speichert: [docs/comparison.md](docs/comparison.md) (auf Englisch).
 
 ### Kann ich meine Daten aus Mem0, Zep, Letta, Hindsight oder einem anderen Gedächtnissystem mitbringen?
 

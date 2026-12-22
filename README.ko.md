@@ -126,7 +126,7 @@ Mirabase는 Apache-2.0 라이선스로 공개된, AI 에이전트를 위한 오�
 - **장기 메모리.** 파일과 대화에서 추출한 각 메모리는 출처 버전과 문장을 인용하고 파일이 바뀌면 그에 맞춰 바뀝니다. 대체된 사실은 기록에 남습니다. 직접 쓰는 메모리에도 출처를 붙일 수 있습니다.
 - **Context Compiler.** 한 번의 호출로 작업에 필요한 출처가 달린 구절과 메모리를 토큰 예산 안에서 돌려줍니다. LoCoMo 질문 1,540개에서 전체 컨텍스트보다 입력 토큰이 82% 적었고, 정확도는 그 96%였습니다([벤치마크](#벤치마크)).
 
-**Mirabase는 다른 메모리 시스템과 비교해 어떤가요?** [mirabase.io/compare](https://mirabase.io/compare)가 각 벤더의 공개 문서와 대조해 확인하는 파일과 메모리 기능 일곱 가지 가운데 Mirabase는 일곱 가지를 모두 지원합니다. Hindsight는 세 가지, Zep은 두 가지, Letta는 한 가지를 지원하고 Mem0은 지원하는 항목이 없습니다([자주 묻는 질문](#faq)).
+**Mirabase는 다른 메모리 시스템과 비교해 어떤가요?** [mirabase.io/compare](https://mirabase.io/compare)가 각 벤더의 공개 문서와 대조해 확인하는 파일과 메모리 기능 일곱 가지 가운데 Mirabase는 일곱 가지를 모두 지원합니다. 공개 문서에 설명된 항목은 OpenViking이 네 가지, Hindsight가 세 가지, Zep이 두 가지, Letta가 한 가지이고 Mem0은 없습니다([자주 묻는 질문](#faq)).
 
 <img alt="영상: 'Memory and'와 'for agents.' 사이의 파란색 단어가 files, versions, branches, permissions, Spaces, knowledge로 차례로 바뀌고 마지막에 more에서 멈춥니다. 이어서 네 개의 제목에 맞춰 아키텍처 다이어그램의 각 부분이 차례로 강조됩니다. Files first(파일 시스템), Indexed history(지식 베이스), Cited memory(장기 메모리), Compiled to fit(Context Compiler) 순입니다. 컴파일러에서 'Your agent or app'으로 돌아가는 화살표는 작업마다 토큰 예산 안에서 컨텍스트 팩 하나가 반환되고, 팩의 모든 항목에 출처가 표시된다는 뜻입니다. 마지막에 'Optimal context for your agents.'와 mirabase.io가 나옵니다." src="docs/assets/films/00-layers-compiler.gif" width="820">
 
@@ -751,17 +751,20 @@ EverOS 평가 프레임워크의 LoCoMo 1,540문항에서 모든 시스템에 �
 <a id="faq"></a>
 ## 자주 묻는 질문
 
-### Mirabase는 Mem0, Zep, Letta, Hindsight와 무엇이 다른가요?
+### Mirabase는 Mem0, Zep, Letta, Hindsight, OpenViking과 무엇이 다른가요?
 
-Mirabase는 메모리와 함께 그 출처도 보관합니다. 하나의 Apache-2.0 엔진에 버전 관리되는 파일, 지식 베이스, 장기 메모리, Context Compiler가 들어 있어, 추출된 각 메모리는 근거가 된 파일 버전과 문장을 인용하고 파일이 바뀌면 그에 맞춰 바뀝니다. [mirabase.io/compare의 비교](https://mirabase.io/compare)는 파일과 메모리에 관한 일곱 가지 기능을 각 벤더의 공개 문서와 대조해 확인합니다(2026-11-26 기준). 경로 기반 파일 접근, 버전 기록과 롤백, 메모리 출처, 버전과 구절 수준의 출처, 원본 변경 전파, 되돌릴 수 있는 삭제, 범위가 지정된 권한입니다. Mirabase는 일곱 가지를 모두 지원하며, 비교 대상인 다른 시스템은 많아야 세 가지를 지원합니다.
+Mirabase는 메모리와 함께 그 출처도 보관합니다. 하나의 Apache-2.0 엔진에 버전 관리되는 파일, 지식 베이스, 장기 메모리, Context Compiler가 들어 있어, 추출된 각 메모리는 근거가 된 파일 버전과 문장을 인용하고 파일이 바뀌면 그에 맞춰 바뀝니다. [mirabase.io/compare의 비교](https://mirabase.io/compare)는 파일과 메모리에 관한 일곱 가지 기능을 각 벤더의 공개 문서와 대조해 확인합니다(2026-11-26 기준). 경로 기반 파일 접근, 버전 기록과 롤백, 메모리 출처, 버전과 구절 수준의 출처, 원본 변경 전파, 되돌릴 수 있는 삭제, 범위가 지정된 권한입니다. Mirabase는 일곱 가지를 모두 지원하며, 다른 시스템의 공개 문서에 설명된 항목은 많아야 네 가지입니다. 스스로를 컨텍스트 데이터베이스라고 부르는 OpenViking은 2026-12-22에 확인했습니다.
 
-| 시스템 | 지원하는 기능 | 일대일 비교 |
+| 시스템 | 문서에 설명된 기능 | 일대일 비교 |
 | --- | --- | --- |
 | **Mirabase** | **7 / 7** | [전체 비교](https://mirabase.io/compare) |
+| OpenViking | 4 / 7 | [Mirabase와 OpenViking](https://mirabase.io/compare/openviking) |
 | Hindsight | 3 / 7 | [Mirabase와 Hindsight](https://mirabase.io/compare/hindsight) |
 | Zep | 2 / 7 | [Mirabase와 Zep](https://mirabase.io/compare/zep) |
 | Letta | 1 / 7 | [Mirabase와 Letta](https://mirabase.io/compare/letta) |
 | Mem0 | 0 / 7 | [Mirabase와 Mem0](https://mirabase.io/compare/mem0) |
+
+각 오픈 소스 시스템의 라이선스와 저장 내용은 [docs/comparison.md](docs/comparison.md)(영어)에 있습니다.
 
 ### Mem0, Zep, Letta, Hindsight나 다른 메모리 시스템의 데이터를 가져올 수 있나요?
 

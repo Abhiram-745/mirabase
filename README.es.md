@@ -126,7 +126,7 @@ Mirabase es un sistema de contexto de código abierto para agentes de IA, con li
 - **Memoria a largo plazo.** Cada memoria extraída de archivos y conversaciones cita su versión y su frase de origen y sigue al archivo cuando cambia; los hechos superados quedan en el historial. Las memorias que escribes directamente también pueden llevar fuentes.
 - **Context Compiler.** Una sola llamada devuelve los pasajes con citas y las memorias que necesita una tarea dentro de su presupuesto de tokens: en 1 540 preguntas de LoCoMo, un 82 % menos de tokens de entrada que el contexto completo, con el 96 % de su exactitud ([Benchmarks](#benchmarks)).
 
-**¿Cómo se compara Mirabase con otros sistemas de memoria?** En las siete capacidades de archivos y memoria que [mirabase.io/compare](https://mirabase.io/compare) contrasta con la documentación pública de cada proveedor, Mirabase admite las siete; Hindsight admite tres, Zep dos, Letta una y Mem0 ninguna ([Preguntas frecuentes](#faq)).
+**¿Cómo se compara Mirabase con otros sistemas de memoria?** En las siete capacidades de archivos y memoria que [mirabase.io/compare](https://mirabase.io/compare) contrasta con la documentación pública de cada proveedor, Mirabase admite las siete; la documentación de OpenViking describe cuatro, la de Hindsight tres, la de Zep dos, la de Letta una y la de Mem0 ninguna ([Preguntas frecuentes](#faq)).
 
 <img alt="Vídeo: entre 'Memory and' y 'for agents.' aparece una palabra en azul que pasa por files, versions, branches, permissions, Spaces y knowledge, hasta quedarse en more. Después, el diagrama de arquitectura se ilumina parte por parte bajo cuatro títulos: Files first (Sistema de archivos), Indexed history (Base de conocimiento), Cited memory (Memoria a largo plazo) y Compiled to fit (Context Compiler). Una flecha de vuelta a 'Your agent or app' indica que el compilador devuelve un paquete de contexto por tarea dentro de un presupuesto de tokens, con cada elemento citado. Termina con 'Optimal context for your agents.' y mirabase.io." src="docs/assets/films/00-layers-compiler.gif" width="820">
 
@@ -753,17 +753,20 @@ Los tres se ejecutaron en el marco de evaluación EverOS con el mismo modelo de 
 <a id="faq"></a>
 ## Preguntas frecuentes
 
-### ¿En qué se diferencia Mirabase de Mem0, Zep, Letta y Hindsight?
+### ¿En qué se diferencia Mirabase de Mem0, Zep, Letta, Hindsight y OpenViking?
 
-Mirabase conserva la fuente además de la memoria: un solo motor Apache-2.0 reúne archivos versionados, una base de conocimiento, memoria a largo plazo y el Context Compiler, de modo que cada memoria extraída cita la versión del archivo y la frase de la que procede y sigue al archivo cuando cambia. La [comparativa de mirabase.io/compare](https://mirabase.io/compare) contrasta siete capacidades de archivos y memoria con la documentación pública de cada proveedor (2026-11-26): acceso a archivos por ruta, historial de versiones y reversión, procedencia de las memorias, procedencia a nivel de versión y de pasaje, propagación de cambios en la fuente, olvido con deshacer y permisos acotados. Mirabase admite las siete; ningún otro sistema de la comparativa admite más de tres.
+Mirabase conserva la fuente además de la memoria: un solo motor Apache-2.0 reúne archivos versionados, una base de conocimiento, memoria a largo plazo y el Context Compiler, de modo que cada memoria extraída cita la versión del archivo y la frase de la que procede y sigue al archivo cuando cambia. La [comparativa de mirabase.io/compare](https://mirabase.io/compare) contrasta siete capacidades de archivos y memoria con la documentación pública de cada proveedor (2026-11-26): acceso a archivos por ruta, historial de versiones y reversión, procedencia de las memorias, procedencia a nivel de versión y de pasaje, propagación de cambios en la fuente, olvido con deshacer y permisos acotados. Mirabase admite las siete; la documentación de ningún otro sistema describe más de cuatro. OpenViking, que se define como base de datos de contexto, se comprobó el 2026-12-22.
 
-| Sistema | Capacidades admitidas | Cara a cara |
+| Sistema | Capacidades documentadas | Cara a cara |
 | --- | --- | --- |
 | **Mirabase** | **7 / 7** | [Comparativa completa](https://mirabase.io/compare) |
+| OpenViking | 4 / 7 | [Mirabase frente a OpenViking](https://mirabase.io/compare/openviking) |
 | Hindsight | 3 / 7 | [Mirabase frente a Hindsight](https://mirabase.io/compare/hindsight) |
 | Zep | 2 / 7 | [Mirabase frente a Zep](https://mirabase.io/compare/zep) |
 | Letta | 1 / 7 | [Mirabase frente a Letta](https://mirabase.io/compare/letta) |
 | Mem0 | 0 / 7 | [Mirabase frente a Mem0](https://mirabase.io/compare/mem0) |
+
+Licencias y qué guarda cada sistema de código abierto: [docs/comparison.md](docs/comparison.md) (en inglés).
 
 ### ¿Puedo traer mis datos de Mem0, Zep, Letta, Hindsight u otro sistema de memoria?
 
