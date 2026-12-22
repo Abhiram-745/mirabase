@@ -283,6 +283,8 @@ Template for each release. Keep the headings in this order and leave out the emp
 - Console: a memory written as one is no longer counted as a file on the Overview and Files pages, once the file list is
   loaded in full.
 - Console: a memory cited by an answer on the Overview opens on the Memory page; its link led to Files.
+- Console, on a phone: a memory cited by its own text and a long suggested question wrap instead of making the page wider
+  than the screen, and the next step of an empty page is under its text, which had half a line beside it.
 
 ### Security
 

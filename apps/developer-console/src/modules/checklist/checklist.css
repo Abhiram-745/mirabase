@@ -75,6 +75,7 @@ button.onboard-head:active { background: var(--sunken); }
 
 /* Ask your Space. */
 .ask-form { display: flex; gap: 8px; }
+.ask > .ask-form { margin-top: 12px; }
 .ask-input { flex: 1; min-width: 0; }
 .ask-suggest { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .ask-suggest .button { max-width: 100%; padding-block: 6px; white-space: normal; text-align: left; }
