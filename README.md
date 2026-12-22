@@ -124,7 +124,7 @@ Mirabase is an open-source context system for AI agents, licensed under Apache-2
 - **Long-term memory.** Every memory extracted from files and conversations cites its source version and sentence and follows the file when it changes; superseded facts stay in history. Memories you write directly can carry sources too.
 - **Context Compiler.** One call returns the cited passages and memories a task needs within its token budget: on 1,540 LoCoMo questions, 82% fewer input tokens than full context, at 96% of its accuracy ([Benchmarks](#benchmarks)).
 
-**How does Mirabase compare with other memory systems?** On the seven file and memory capabilities that [mirabase.io/compare](https://mirabase.io/compare) checks against each vendor's public documentation, Mirabase supports all seven; Hindsight and OpenViking support three, Zep two, Letta one and Mem0 none ([FAQ](#faq)).
+**How does Mirabase compare with other memory systems?** On the seven file and memory capabilities that [mirabase.io/compare](https://mirabase.io/compare) checks against each vendor's public documentation, Mirabase supports all seven; OpenViking supports four, Hindsight three, Zep two, Letta one and Mem0 none ([FAQ](#faq)).
 
 <img alt="Film: a blue word between 'Memory and' and 'for agents.' cycles through files, versions, branches, permissions, Spaces and knowledge, then settles on more. The architecture diagram then lights up one part at a time under four captions: Files first (File system), Indexed history (Knowledge base), Cited memory (Long-term memory) and Compiled to fit (Context Compiler). An arrow back to 'Your agent or app' shows the compiler returning one context pack per task within a token budget, with every item cited. It ends on 'Optimal context for your agents.' and mirabase.io." src="docs/assets/films/00-layers-compiler.gif" width="820">
 
@@ -745,13 +745,13 @@ All three ran in the EverOS evaluation framework with the same answering model, 
 
 ### How is Mirabase different from Mem0, Zep, Letta, Hindsight and OpenViking?
 
-Mirabase keeps the source as well as the memory: one Apache-2.0 engine holds versioned files, a knowledge base, long-term memory and the Context Compiler, so every extracted memory cites the file version and sentence it came from and follows the file when it changes. The [comparison at mirabase.io/compare](https://mirabase.io/compare) checks seven file and memory capabilities against each vendor's public documentation (2026-11-26): path-based file access, version history and rollback, memory provenance, version- and passage-level provenance, source change propagation, forgetting with undo, and scoped permissions. Mirabase supports all seven; no other system in the comparison supports more than three. OpenViking, which calls itself a context database, was checked on 2026-12-22.
+Mirabase keeps the source as well as the memory: one Apache-2.0 engine holds versioned files, a knowledge base, long-term memory and the Context Compiler, so every extracted memory cites the file version and sentence it came from and follows the file when it changes. The [comparison at mirabase.io/compare](https://mirabase.io/compare) checks seven file and memory capabilities against each vendor's public documentation (2026-11-26): path-based file access, version history and rollback, memory provenance, version- and passage-level provenance, source change propagation, forgetting with undo, and scoped permissions. Mirabase supports all seven; no other system in the comparison supports more than four. OpenViking, which calls itself a context database, was checked on 2026-12-22.
 
 | System | Capabilities supported | Side by side |
 | --- | --- | --- |
 | **Mirabase** | **7 of 7** | [Full comparison](https://mirabase.io/compare) |
+| OpenViking | 4 of 7 | [Mirabase vs OpenViking](https://mirabase.io/compare/openviking) |
 | Hindsight | 3 of 7 | [Mirabase vs Hindsight](https://mirabase.io/compare/hindsight) |
-| OpenViking | 3 of 7 | [Mirabase vs OpenViking](https://mirabase.io/compare/openviking) |
 | Zep | 2 of 7 | [Mirabase vs Zep](https://mirabase.io/compare/zep) |
 | Letta | 1 of 7 | [Mirabase vs Letta](https://mirabase.io/compare/letta) |
 | Mem0 | 0 of 7 | [Mirabase vs Mem0](https://mirabase.io/compare/mem0) |

@@ -124,7 +124,7 @@ Mirabase 是面向 AI Agent 的开源上下文系统，采用 Apache-2.0 许可�
 - **长期记忆。** 每条从文件和对话中提取的记忆都引用来源版本和原句，并随文件改动而更新；被替换的事实保留在历史记录中。直接写入的记忆也可以附带来源。
 - **Context Compiler。** 一次调用即可在任务的 token 预算内返回带引用的段落和记忆：在 1,540 道 LoCoMo 题目上，输入 token 比全量上下文减少 82%，准确率达到全量上下文的 96%（[基准评测](#基准评测)）。
 
-**Mirabase 与其他记忆系统相比如何？** [mirabase.io/zh/compare](https://mirabase.io/zh/compare) 依据各厂商的公开文档核对七项文件与记忆能力，Mirabase 七项全部支持；Hindsight 和 OpenViking 各支持三项，Zep 两项，Letta 一项，Mem0 零项（[常见问题](#常见问题)）。
+**Mirabase 与其他记忆系统相比如何？** [mirabase.io/zh/compare](https://mirabase.io/zh/compare) 依据各厂商的公开文档核对七项文件与记忆能力，Mirabase 七项全部支持；OpenViking 支持四项，Hindsight 三项，Zep 两项，Letta 一项，Mem0 零项（[常见问题](#常见问题)）。
 
 <img alt="短片：在“Memory and”和“for agents.”之间，蓝色的词依次换成 files、versions、branches、permissions、Spaces 和 knowledge，随后定格在 more。随后架构图在四个标题下逐层点亮：Files first（文件系统）、Indexed history（知识库）、Cited memory（长期记忆）和 Compiled to fit（Context Compiler）。一个箭头从编译器指回“Your agent or app”，表示编译器在 token 预算内为每个任务返回一份上下文包，每一项都带引用。结尾是“Optimal context for your agents.”和 mirabase.io。" src="docs/assets/films/00-layers-compiler.gif" width="820">
 
@@ -741,13 +741,13 @@ Mirabase 用更少的 token 给 Agent 提供任务所需的内容。在 1,540 �
 
 ### Mirabase 与 Mem0、Zep、Letta、Hindsight、OpenViking 有什么不同？
 
-Mirabase 在保存记忆的同时保存来源：一个 Apache-2.0 引擎包含版本化文件、知识库、长期记忆和 Context Compiler，提取出的每条记忆都引用所依据的文件版本和原句，并随文件修改而更新。[mirabase.io/zh/compare 上的对比](https://mirabase.io/zh/compare)依据各厂商的公开文档（核对日期 2026-11-26）核对七项文件与记忆能力：路径读写、版本历史与回滚、记忆溯源、版本与片段级溯源、来源变更同步、遗忘与撤销、范围权限。Mirabase 七项全部支持；对比中的其他系统最多支持三项。OpenViking 自称上下文数据库，核对日期为 2026-12-22。
+Mirabase 在保存记忆的同时保存来源：一个 Apache-2.0 引擎包含版本化文件、知识库、长期记忆和 Context Compiler，提取出的每条记忆都引用所依据的文件版本和原句，并随文件修改而更新。[mirabase.io/zh/compare 上的对比](https://mirabase.io/zh/compare)依据各厂商的公开文档（核对日期 2026-11-26）核对七项文件与记忆能力：路径读写、版本历史与回滚、记忆溯源、版本与片段级溯源、来源变更同步、遗忘与撤销、范围权限。Mirabase 七项全部支持；对比中的其他系统最多支持四项。OpenViking 自称上下文数据库，核对日期为 2026-12-22。
 
 | 系统 | 支持的能力项 | 逐项对比 |
 | --- | --- | --- |
 | **Mirabase** | **7 / 7** | [完整对比表](https://mirabase.io/zh/compare) |
+| OpenViking | 4 / 7 | [Mirabase 与 OpenViking](https://mirabase.io/zh/compare/openviking) |
 | Hindsight | 3 / 7 | [Mirabase 与 Hindsight](https://mirabase.io/zh/compare/hindsight) |
-| OpenViking | 3 / 7 | [Mirabase 与 OpenViking](https://mirabase.io/zh/compare/openviking) |
 | Zep | 2 / 7 | [Mirabase 与 Zep](https://mirabase.io/zh/compare/zep) |
 | Letta | 1 / 7 | [Mirabase 与 Letta](https://mirabase.io/zh/compare/letta) |
 | Mem0 | 0 / 7 | [Mirabase 与 Mem0](https://mirabase.io/zh/compare/mem0) |
