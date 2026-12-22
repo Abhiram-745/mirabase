@@ -96,6 +96,9 @@ archives:
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_SHA256SUMS"
   algorithm: sha256
+  # The same file as in release.extra_files below.
+  extra_files:
+    - glob: "../../scripts/install.sh"
 
 snapshot:
   version_template: "{{ incpatch .Version }}-snapshot"
@@ -118,6 +121,11 @@ release:
   prerelease: auto
   # A published asset never changes: a second upload of the same name fails instead of replacing it.
   replace_existing_artifacts: false
+  # The starter's installer, the one of the tag, so that releases/latest/download/install.sh is a released and signed
+  # file. Listed in the checksum file too: cli-attest signs what that file lists, and cli-bundle publishes the release
+  # only when the two agree. A glob that matches nothing is no error here; ci.yml (cli-release) checks the result.
+  extra_files:
+    - glob: "../../scripts/install.sh"
 
 # A cask, not a formula: GoReleaser 2.10 and later write prebuilt binaries as casks (`brews` is deprecated), and
 # Homebrew installs casks on macOS and Linux. Users run

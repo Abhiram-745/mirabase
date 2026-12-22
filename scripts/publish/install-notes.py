@@ -131,13 +131,16 @@ def section(args: argparse.Namespace, available) -> str:
     blocks.append(("The integrations:", lines))
 
     if args.installer:
+        # The release's own copy, which `gh attestation verify` can check, or the tag's when the release has no files.
+        source = (
+            f"https://github.com/{repo}/releases/download/v{v}/install.sh"
+            if "install.sh" in assets
+            else f"https://raw.githubusercontent.com/{repo}/v{v}/scripts/install.sh"
+        )
         blocks.append(
             (
                 "A self-hosted server, with the published engine image (Docker, curl and tar):",
-                [
-                    f"curl -fsSL https://raw.githubusercontent.com/{repo}/v{v}/scripts/install.sh"
-                    f" | MIRABASE_VERSION={v} sh"
-                ],
+                [f"curl -fsSL {source} | MIRABASE_VERSION={v} sh"],
             )
         )
 
