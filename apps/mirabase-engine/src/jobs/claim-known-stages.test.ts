@@ -76,13 +76,36 @@ test("the same holds when a tenant at its running limit makes the claim probe th
   expect(await state("job_later_parked")).toEqual({ status: "queued", attempts: 0, claims: 0 })
 })
 
-test("an expired lease of an unknown stage is left to a release that knows it", async () => {
+test("an expired lease of an unknown stage goes back to the queue without spending an attempt, and frees its tenant's place", async () => {
   await seed("job_later", LATER_STAGE)
   await lease("job_later", -1)
+  await seed("job_later_cancelled", LATER_STAGE)
+  await lease("job_later_cancelled", -1)
+  await db.query("UPDATE jobs SET cancel_requested_at = now() WHERE id = 'job_later_cancelled'")
+  await seed("job_later_held", LATER_STAGE)
+  await lease("job_later_held", 60)
   await seed("job_parse", "parse")
   await lease("job_parse", -1)
 
-  expect(await reclaimExpiredJobs(db)).toEqual({ abandoned: 1, requeued: 1, failed: 0, cancelled: 0 })
-  expect(await state("job_parse")).toMatchObject({ status: "queued" })
-  expect(await state("job_later")).toEqual({ status: "running", attempts: 0, claims: 1 })
+  expect(await reclaimExpiredJobs(db)).toEqual({ abandoned: 3, requeued: 2, failed: 0, cancelled: 1 })
+  expect(await state("job_parse")).toEqual({ status: "queued", attempts: 1, claims: 1 })
+  expect(await state("job_later")).toEqual({ status: "queued", attempts: 0, claims: 1 })
+  expect(await state("job_later_cancelled")).toEqual({ status: "cancelled", attempts: 0, claims: 1 })
+  // A newer worker still holds this one.
+  expect(await state("job_later_held")).toEqual({ status: "running", attempts: 0, claims: 1 })
+  const running = await db.query<{ readonly id: string }>("SELECT id FROM jobs WHERE status = 'running'")
+  expect(running.rows.map((row) => row.id)).toEqual(["job_later_held"])
+  expect(await reclaimExpiredJobs(db)).toEqual({ abandoned: 0, requeued: 0, failed: 0, cancelled: 0 })
+})
+
+test("a waiting job of an unknown stage does not hold back the fair order of the others", async () => {
+  await seed("job_later", LATER_STAGE)
+  for (const id of ["job_a", "job_b", "job_c"]) await seed(id, "parse")
+  const ranks = (await db.query<{ readonly id: string; readonly rank: number }>("SELECT id, fair_rank::int AS rank FROM jobs ORDER BY fair_rank")).rows
+  expect(ranks.map((row) => row.id)).toEqual(["job_later", "job_a", "job_b", "job_c"])
+
+  expect(await claimed()).toBe("job_a")
+  // The frontier is where a new tenant's jobs start. It follows the first job that can be claimed, not the one left behind.
+  const frontier = (await db.query<{ readonly rank: number }>("SELECT fair_rank::int AS rank FROM job_fair_frontier WHERE fair_class = 0")).rows[0]
+  expect(frontier?.rank).toBe(ranks.find((row) => row.id === "job_b")?.rank)
 })

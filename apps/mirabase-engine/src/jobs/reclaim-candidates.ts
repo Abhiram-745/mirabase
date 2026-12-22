@@ -12,8 +12,8 @@ type CandidateRow = Record<string, unknown> & {
 /**
  * Excludes busy resources with SKIP LOCKED first, then locks the job. The scan window advances by an exact database
  * timestamp cursor, so busy resources do not use up the 100 reclaim slots. Each window scans at most the remaining
- * slots, which avoids locking the whole expired queue early. A job of a stage this release does not know is left to one
- * that does (`KNOWN_STAGES_SQL`).
+ * slots, which avoids locking the whole expired queue early. A job of a stage this release does not know is not among
+ * them: `releaseUnknownStageLeases` in `transitions.ts` gives it back to the queue.
  */
 export async function lockExpiredReclaimCandidates(tx: Transaction, tenants: readonly string[]) {
   const jobs: Record<string, unknown>[] = []

@@ -228,7 +228,7 @@ async function claimNextJobScoped(db: Db, workerId: WorkerId, options: ClaimOpti
  * in backoff have smaller ranks and must not pull it back.
  *
  * Only jobs claimable now count. Jobs of tenants paused by the operator (migration 0123), jobs whose `run_after` is in
- * the future and parked jobs (`jobs.parked`, not in this index) are left out. Counting them would hold the frontier at
+ * the future, jobs of a stage this release does not know and parked jobs (`jobs.parked`, not in this index) are left out. Counting them would hold the frontier at
  * their old rank, and new streams would start there, ahead of the backlog being served.
  *
  * Uses `ORDER BY ... LIMIT 1` along `jobs_fair_claim_ix`, not `min()`: with the anti-join on paused tenants `min()`
@@ -240,6 +240,7 @@ async function advanceFrontier(tx: Transaction, fairClass: number): Promise<void
         SET fair_rank = queued.min_rank
        FROM (SELECT fair_rank AS min_rank FROM jobs
               WHERE status = 'queued' AND NOT parked AND fair_class = $1 AND run_after <= now()
+                AND stage IN (${KNOWN_STAGES_SQL})
                 AND NOT EXISTS (SELECT 1 FROM job_queue_pauses pause WHERE pause.tenant = jobs.tenant)
               ORDER BY fair_class, fair_rank LIMIT 1) AS queued
       WHERE frontier.fair_class = $1 AND frontier.fair_rank < queued.min_rank`,
